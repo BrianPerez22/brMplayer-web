@@ -7,7 +7,6 @@ export function ProgressBar({ className = '' }: { className?: string }) {
   const currentTime = useStore((s) => s.currentTime);
   const duration = useStore((s) => s.duration);
   const seek = useStore((s) => s.seek);
-  const toast = useStore((s) => s.toast);
 
   const ratio = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
 
@@ -28,7 +27,6 @@ export function ProgressBar({ className = '' }: { className?: string }) {
     const thumbX = 8 + ratio * Math.max(1, rect.width - 16);
     if (Math.abs(x - thumbX) < 12) {
       progressFx.next();
-      toast(`Barra: ${progressFx.name}`, 'info');
       return;
     }
     seek(p * duration);
@@ -38,7 +36,6 @@ export function ProgressBar({ className = '' }: { className?: string }) {
     <div
       className={`sk-wrap ${className}`}
       onPointerDown={handlePointer}
-      title="Clic para saltar · Toca el punto para cambiar estilo de barra"
       role="slider"
       aria-label="Progreso de reproducción"
       aria-valuemin={0}

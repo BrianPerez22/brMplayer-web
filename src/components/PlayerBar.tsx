@@ -131,7 +131,6 @@ export function PlayerBar() {
               type="button"
               onClick={() => setFsOpen(true)}
               className="squish rounded-full bg-acc-soft p-2 text-acc hover:bg-acc hover:text-on-acc"
-              title="Pantalla completa y visualizador"
               aria-label="Pantalla completa"
             >
               <Icon name="expand" size={17} />

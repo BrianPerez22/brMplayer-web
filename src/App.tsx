@@ -206,8 +206,7 @@ export default function App() {
             onClick={tapBall}
             className="squish flex h-11 w-11 items-center justify-center rounded-2xl text-acc shadow-lg"
             style={{ background: 'linear-gradient(135deg, var(--acc), var(--sec))' }}
-            title="Cambiar estilo"
-            aria-label="brMplayer — cambiar estilo"
+            aria-label="brMplayer"
           >
             <FoxIcon size={28} />
           </button>
@@ -293,7 +292,7 @@ export default function App() {
             onClick={tapBall}
             className="squish flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-acc shadow-lg lg:hidden"
             style={{ background: 'linear-gradient(135deg, var(--acc), var(--sec))' }}
-            aria-label="Cambiar estilo"
+            aria-label="brMplayer"
           >
             <FoxIcon size={26} />
           </button>

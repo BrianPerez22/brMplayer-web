@@ -142,7 +142,6 @@ export function SettingsView() {
         </div>
 
         <div className="max-w-xs">
-          <div className="mb-1.5 text-xs font-bold text-mut">Cambiar estilo (mantén pulsado para RGB)</div>
           <Orb />
         </div>
 
@@ -182,8 +181,8 @@ export function SettingsView() {
 
         <div className="flex items-center justify-between gap-4">
           <div>
-            <div className="text-sm font-bold">Efectos en inactividad</div>
-            <div className="text-xs text-mut">Sorpresas visuales tras 2 minutos quieto (si las animaciones están activas).</div>
+            <div className="text-sm font-bold">Efectos extra</div>
+            <div className="text-xs text-mut">Activa o desactiva los efectos ambientales.</div>
           </div>
           <button
             type="button"
