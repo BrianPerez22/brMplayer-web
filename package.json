@@ -6,7 +6,8 @@
   "description": "Interfaz web unificada (React + TypeScript + Tailwind) para brMplayer — diseño Caelestia × brplayer.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev-with-core.mjs",
+    "dev:web": "vite",
     "build": "tsc -b && vite build",
     "build:desktop": "tsc -b && vite build --mode desktop",
     "preview": "vite preview",

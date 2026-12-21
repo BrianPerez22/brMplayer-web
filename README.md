@@ -9,8 +9,11 @@ El mismo código se compila para dos entornos gracias a `PlatformAdapter` ([src/
 ```bash
 npm install
 
-# Desarrollo contra un brMplayer local (por defecto http://127.0.0.1:3010)
+# Desarrollo en un solo comando (arranca automáticamente ../brMplayer en local si no está encendido)
 npm run dev
+
+# Solo frontend (si ya corres el core aparte o usas BRM_SERVER remoto)
+npm run dev:web
 
 # Build web (servidor / hosting estático) -> dist/
 npm run build
