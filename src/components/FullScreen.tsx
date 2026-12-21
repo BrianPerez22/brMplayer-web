@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { fmtTime, useStore } from '../store/useStore';
 import { vz, vzSnapshot, vzSubscribe } from '../visualizer/vz';
 import { CoverArt } from './CoverArt';
@@ -20,40 +20,158 @@ export function FullScreen() {
   const prev = useStore((s) => s.prev);
   const vzUi = useSyncExternalStore(vzSubscribe, vzSnapshot);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hudTimer = useRef<number>(0);
+
+  const [immersive, setImmersive] = useState(false);
+  const [hudVisible, setHudVisible] = useState(true);
+
+  const showHud = () => {
+    setHudVisible(true);
+    clearTimeout(hudTimer.current);
+    hudTimer.current = window.setTimeout(() => {
+      setHudVisible(false);
+    }, 2600);
+  };
 
   useEffect(() => {
     if (!open) {
+      setImmersive(false);
+      setHudVisible(true);
+      clearTimeout(hudTimer.current);
       vz.attach(null);
       return;
     }
     vz.attach(canvasRef.current);
     const onResize = () => vz.resize();
     window.addEventListener('resize', onResize);
+    if (immersive) {
+      showHud();
+    } else {
+      clearTimeout(hudTimer.current);
+      setHudVisible(true);
+    }
     return () => {
       window.removeEventListener('resize', onResize);
+      clearTimeout(hudTimer.current);
       vz.attach(null);
     };
-  }, [open]);
+  }, [open, immersive]);
+
+  // Tecla Esc sale primero de inmersivo, luego de pantalla completa
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && immersive) {
+        e.stopPropagation();
+        setImmersive(false);
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [open, immersive]);
 
   if (!open) return null;
   const track = tracks.find((t) => t.id === currentId) || null;
-  const toggleBrowserFs = () => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => {});
-    } else {
-      void document.documentElement.requestFullscreen?.().catch(() => {});
-    }
+
+  const enterImmersive = () => {
+    if (!vzUi.viz) vz.setMode(1);
+    setImmersive(true);
+    void document.documentElement.requestFullscreen?.().catch(() => {});
   };
+
+  const exitImmersive = () => {
+    setImmersive(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  };
+
+  if (immersive) {
+    return (
+      <div
+        className={`fixed inset-0 z-50 bg-black ${!hudVisible ? 'cursor-none' : ''}`}
+        onPointerMove={showHud}
+        onPointerDown={showHud}
+      >
+        <div
+          className={`absolute inset-0 h-full w-full ${vzUi.crt ? 'stage-crt' : ''}`}
+          onClick={() => vz.step(1)}
+        >
+          <canvas ref={canvasRef} className="block h-full w-full" />
+        </div>
+
+        {/* Mini info flotante arriba izquierda */}
+        <div
+          className={`pointer-events-none fixed left-4 top-[calc(env(safe-area-inset-top,0px)+1rem)] z-10 flex max-w-[70vw] items-center gap-3 rounded-2xl border border-white/10 bg-black/55 p-2 pr-4 text-white backdrop-blur-xl transition-opacity duration-300 ${
+            hudVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <CoverArt track={track} size="sm" />
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold">{track?.title || 'Sin canción'}</div>
+            <div className="truncate text-[11px] text-white/70">{track?.artist || '—'}</div>
+          </div>
+        </div>
+
+        {/* Salir de animación inmersiva arriba derecha */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            exitImmersive();
+          }}
+          className={`squish fixed right-4 top-[calc(env(safe-area-inset-top,0px)+1rem)] z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-xl transition-opacity duration-300 ${
+            hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+          aria-label="Salir de animación completa"
+        >
+          <Icon name="close" size={18} />
+        </button>
+
+        {/* HUD flotante inferior */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] left-1/2 z-10 flex max-w-[94vw] -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-white backdrop-blur-2xl transition-opacity duration-300 ${
+            hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+        >
+          <button type="button" onClick={prev} className="squish rounded-full p-2 hover:bg-white/10" aria-label="Anterior">
+            <Icon name="prev" size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={togglePlay}
+            className="squish flex h-10 w-10 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
+            aria-label={playing ? 'Pausar' : 'Reproducir'}
+          >
+            <Icon name={playing ? 'pause' : 'play'} size={18} />
+          </button>
+          <button type="button" onClick={next} className="squish rounded-full p-2 hover:bg-white/10" aria-label="Siguiente">
+            <Icon name="next" size={18} />
+          </button>
+          <span className="mx-1 h-5 w-px bg-white/20" />
+          <button type="button" onClick={() => vz.step(-1)} className="squish rounded-full p-2 text-white/80 hover:bg-white/10" aria-label="Anterior efecto">
+            <Icon name="back" size={16} />
+          </button>
+          <button type="button" onClick={() => vz.step(1)} className="squish rounded-full p-2 text-white/80 hover:bg-white/10" aria-label="Siguiente efecto">
+            <Icon name="next2" size={16} />
+          </button>
+          <div className="ml-1 hidden w-20 sm:block">
+            <Orb compact />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
-      className="modal-backdrop fixed inset-0 z-40 flex flex-col justify-between p-5 sm:p-8"
+      className="modal-backdrop fixed inset-0 z-40 flex flex-col justify-between p-4 sm:p-8"
       style={{
         background:
           'radial-gradient(54rem 34rem at 50% -6%, color-mix(in srgb, var(--acc) 30%, transparent), transparent 70%), radial-gradient(40rem 28rem at 100% 100%, color-mix(in srgb, var(--sec) 22%, transparent), transparent 70%), var(--bg)',
       }}
     >
-      {/* Top HUD minimalista */}
+      {/* Top HUD */}
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
         <button
           type="button"
@@ -63,7 +181,7 @@ export function FullScreen() {
           <Icon name="back" size={16} /> Volver
         </button>
 
-        {/* Controles discretos para ciclar el visualizador sin revelar nombres */}
+        {/* Controles discretos del visualizador */}
         <div className="flex items-center gap-1 rounded-full glass px-1.5 py-1">
           <button
             type="button"
@@ -92,11 +210,12 @@ export function FullScreen() {
         </div>
 
         <div className="flex items-center gap-1.5">
+          {/* Botón dedicado: animación inmersiva a pantalla completa real */}
           <button
             type="button"
-            onClick={toggleBrowserFs}
-            className="squish rounded-full glass p-2.5"
-            aria-label="Pantalla completa"
+            onClick={enterImmersive}
+            className="squish rounded-full bg-acc-soft p-2.5 text-acc hover:bg-acc hover:text-on-acc"
+            aria-label="Animación a pantalla completa"
           >
             <Icon name="expand" size={18} />
           </button>
@@ -111,8 +230,8 @@ export function FullScreen() {
         </div>
       </div>
 
-      {/* Stage (toca el lienzo o carátula para descubrir el siguiente modo) */}
-      <div className="relative mx-auto my-5 flex w-full max-w-5xl flex-1 items-center justify-center overflow-hidden rounded-[2rem]">
+      {/* Stage (toca para cambiar modo; doble clic o botón expand para inmersivo total) */}
+      <div className="relative mx-auto my-4 flex w-full max-w-5xl flex-1 items-center justify-center overflow-hidden rounded-[2rem]">
         <div
           className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-[2rem] ${
             vzUi.viz ? 'cursor-pointer bg-black shadow-2xl' : ''
@@ -120,6 +239,7 @@ export function FullScreen() {
           onClick={() => {
             if (vzUi.viz) vz.step(1);
           }}
+          onDoubleClick={enterImmersive}
         >
           <canvas
             ref={canvasRef}
