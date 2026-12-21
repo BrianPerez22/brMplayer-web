@@ -9,10 +9,9 @@ import type { NavView } from './types';
 import { vz } from './visualizer/vz';
 import { AuthModal } from './components/AuthModal';
 import { EqualizerModal } from './components/EqualizerModal';
-import { FoxIcon } from './components/FoxIcon';
 import { FullScreen } from './components/FullScreen';
 import { Icon, type IconName } from './components/Icon';
-import { Orb } from './components/Orb';
+import { CircleBackdrop, Orb, Pearl } from './components/Orb';
 import { PlayerBar } from './components/PlayerBar';
 import { QuickLauncher } from './components/QuickLauncher';
 import { DownloadsView } from './views/DownloadsView';
@@ -93,7 +92,7 @@ export default function App() {
         setFsOpen(false);
         return;
       }
-      if (typing) return;
+      if (typing || (e.code === 'Space' && target?.closest('button'))) return;
 
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
@@ -121,6 +120,7 @@ export default function App() {
         spaceRgb = false;
       } else {
         const target = e.target as HTMLElement | null;
+        if (target?.closest('button')) return;
         if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
         useStore.getState().togglePlay();
       }
@@ -172,6 +172,7 @@ export default function App() {
 
   return (
     <div className="min-h-[100dvh] pb-44 lg:flex lg:gap-4 lg:p-4 lg:pb-28">
+      <CircleBackdrop />
       <input
         ref={quickFileRef}
         type="file"
@@ -188,7 +189,7 @@ export default function App() {
       {dragging && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-surface/70 p-6 backdrop-blur-xl">
           <div className="hero-gradient flex flex-col items-center gap-3 rounded-[2.5rem] px-10 py-12 text-center">
-            <FoxIcon size={64} className="text-acc" />
+            <Pearl size={64} />
             <div className="text-xl font-extrabold">Suelta tus pistas aquí</div>
             <div className="text-sm text-mut">MP3, FLAC, M4A, WAV, OGG u Opus — se reproducen al instante.</div>
           </div>
@@ -204,11 +205,10 @@ export default function App() {
           <button
             type="button"
             onClick={tapBall}
-            className="squish flex h-11 w-11 items-center justify-center rounded-2xl text-acc shadow-lg"
-            style={{ background: 'linear-gradient(135deg, var(--acc), var(--sec))' }}
-            aria-label="brMplayer"
+            className="squish flex h-11 w-11 items-center justify-center rounded-2xl text-acc"
+            aria-label="Cambiar el color de brMplayer"
           >
-            <FoxIcon size={28} />
+            <Pearl size={42} />
           </button>
           <div>
             <div className="text-lg font-extrabold leading-tight tracking-tight">brMplayer</div>
@@ -224,6 +224,7 @@ export default function App() {
             const active = view === item.id;
             return (
               <button
+                aria-current={active ? 'page' : undefined}
                 key={item.id}
                 type="button"
                 onClick={() => setView(item.id)}
@@ -290,22 +291,27 @@ export default function App() {
           <button
             type="button"
             onClick={tapBall}
-            className="squish flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-acc shadow-lg lg:hidden"
-            style={{ background: 'linear-gradient(135deg, var(--acc), var(--sec))' }}
-            aria-label="brMplayer"
+            className="squish flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-acc lg:hidden"
+            aria-label="Cambiar el color de brMplayer"
           >
-            <FoxIcon size={26} />
+            <Pearl size={39} />
           </button>
           <div className="glass flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 sm:h-12 sm:px-4">
             <Icon name="search" size={17} className="shrink-0 text-mut" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar música"
               placeholder="Buscar música…"
               className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-mut"
             />
+            {!search && (
+              <button type="button" className="squish hidden shrink-0 bg-container-high px-3 py-1.5 text-xs font-medium text-mut hover:text-fg md:block" onClick={() => setLauncherOpen(true)}>
+                Accesos rápidos · Ctrl K
+              </button>
+            )}
             {search && (
-              <button type="button" onClick={() => setSearch('')} className="text-mut hover:text-fg">
+              <button type="button" aria-label="Borrar búsqueda" onClick={() => setSearch('')} className="text-mut hover:text-fg">
                 <Icon name="close" size={15} />
               </button>
             )}
@@ -379,6 +385,7 @@ export default function App() {
             (item.id === 'library' && (view === 'favorites' || view === 'playlists' || view === 'queue'));
           return (
             <button
+              aria-current={active ? 'page' : undefined}
               key={item.id}
               type="button"
               onClick={() => setView(item.id)}

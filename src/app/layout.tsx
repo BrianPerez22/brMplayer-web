@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: 'brMplayer',
   description: 'Interfaz web unificada para brMplayer — estética Caelestia × brplayer.',
   icons: {
-    icon: '/fox-icon.svg',
+    icon: '/orb.svg',
   },
   appleWebApp: {
     capable: true,

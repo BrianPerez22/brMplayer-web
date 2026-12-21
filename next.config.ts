@@ -5,6 +5,7 @@ const proxyTarget = (process.env.BRM_SERVER || 'http://127.0.0.1:3010').replace(
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   images: {
     unoptimized: true,
   },
@@ -12,7 +13,6 @@ const nextConfig: NextConfig = {
     ? {
         output: 'export',
         distDir: 'out-desktop',
-        trailingSlash: true,
       }
     : {
         async rewrites() {

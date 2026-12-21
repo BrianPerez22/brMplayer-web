@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useStore } from '../store/useStore';
 import { CoverArt } from '../components/CoverArt';
-import { FoxIcon } from '../components/FoxIcon';
+import { Orb } from '../components/Orb';
 import { Icon } from '../components/Icon';
 import { TrackList } from '../components/TrackList';
 
@@ -18,6 +18,7 @@ export function LibraryView() {
   const setView = useStore((s) => s.setView);
   const queue = useStore((s) => s.queue);
   const currentId = useStore((s) => s.currentId);
+  const motion = useStore((s) => s.motionEnabled);
   const playing = useStore((s) => s.playing);
   const search = useStore((s) => s.search);
   const stats = useStore((s) => s.stats);
@@ -270,42 +271,52 @@ export function LibraryView() {
       {view === 'library' && subTabs}
 
       {view === 'home' && (
-        <section className="hero-gradient relative overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.2rem] sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <div className="inline-flex items-center gap-2 rounded-full bg-container/70 px-3 py-1 text-xs font-bold text-acc backdrop-blur">
-                <span className={`eq-bars ${playing ? 'on' : ''}`}>
-                  <i /><i /><i /><i />
-                </span>
-                {playing ? 'Ahora suena' : current ? 'Listo para reproducir' : 'Abre cualquier MP3 al instante'}
+        <section className="hero-gradient music-hero relative overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.2rem] sm:p-8">
+          <div className="hero-layout">
+            <div className="hero-info min-w-0">
+              {current && (
+                <button type="button" className="hero-cover squish" onClick={() => setFsOpen(true)} aria-label="Abrir la portada en pantalla completa">
+                  <CoverArt track={current} size="full" />
+                  <Icon name="expand" size={16} />
+                </button>
+              )}
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-2 rounded-full bg-container/70 px-3 py-1 text-xs font-bold text-acc backdrop-blur">
+                  <span className={`eq-bars ${playing ? 'on' : ''}`}>
+                    <i /><i /><i /><i />
+                  </span>
+                  {playing ? 'Ahora suena' : current ? 'Listo para reproducir' : 'Tu reproductor local'}
+                </div>
+                <h1 className="mt-3.5 text-[1.18rem] font-extrabold leading-[1.2] tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl">
+                  {current ? current.title : 'Tu música, sin complicaciones'}
+                </h1>
+                <p className={`mt-1.5 text-sm text-mut sm:text-base ${current ? 'truncate' : ''}`}>
+                  {current
+                    ? `${current.artist || 'Artista desconocido'}${current.album ? ` · ${current.album}` : ''}`
+                    : 'Arrastra archivos MP3 aquí o elige una pista o carpeta local.'}
+                </p>
               </div>
-              <h1 className="mt-3.5 line-clamp-2 text-2xl font-extrabold leading-tight tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl">
-                {current ? current.title : 'Tu música, sin complicaciones'}
-              </h1>
-              <p className="mt-1.5 truncate text-sm text-mut sm:text-base">
-                {current
-                  ? `${current.artist || 'Artista desconocido'}${current.album ? ` · ${current.album}` : ''}`
-                  : 'Arrastra archivos MP3 aquí o elige una pista o carpeta local.'}
-              </p>
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                {current ? (
-                  <button
-                    type="button"
-                    onClick={() => (current.id === currentId ? togglePlay() : playTrack(current.id))}
-                    className="squish inline-flex items-center gap-2 rounded-full bg-acc px-5 py-2.5 text-sm font-bold text-on-acc shadow-lg"
-                  >
-                    <Icon name={playing && current.id === currentId ? 'pause' : 'play'} size={16} />
-                    {playing && current.id === currentId ? 'Pausar' : 'Reproducir'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="squish inline-flex items-center gap-2 rounded-full bg-acc px-5 py-2.5 text-sm font-bold text-on-acc shadow-lg"
-                  >
-                    <Icon name="fileAudio" size={16} /> Añadir MP3
-                  </button>
-                )}
+            </div>
+            <div className="hero-actions flex flex-wrap items-center gap-2">
+              {current ? (
+                <button
+                  type="button"
+                  onClick={() => (current.id === currentId ? togglePlay() : playTrack(current.id))}
+                  className="squish inline-flex items-center gap-2 rounded-full bg-acc px-5 py-2.5 text-sm font-bold text-on-acc shadow-lg"
+                >
+                  <Icon name={playing && current.id === currentId ? 'pause' : 'play'} size={16} />
+                  {playing && current.id === currentId ? 'Pausar' : 'Reproducir'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="squish inline-flex items-center gap-2 rounded-full bg-acc px-5 py-2.5 text-sm font-bold text-on-acc shadow-lg"
+                >
+                  <Icon name="fileAudio" size={16} /> Añadir MP3
+                </button>
+              )}
+              {current && (
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
@@ -313,45 +324,43 @@ export function LibraryView() {
                 >
                   <Icon name="plus" size={16} /> Pista
                 </button>
-                <button
-                  type="button"
-                  onClick={() => folderRef.current?.click()}
-                  className="squish inline-flex items-center gap-2 rounded-full bg-container/65 px-4 py-2.5 text-sm font-bold text-fg/90 backdrop-blur hover:bg-container"
-                >
-                  <Icon name="folder" size={16} /> Carpeta
-                </button>
-                {tracks.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={playRandom}
-                    className="squish inline-flex items-center gap-2 rounded-full bg-container/55 px-4 py-2.5 text-sm font-bold text-fg/90 backdrop-blur"
-                  >
-                    <Icon name="dice" size={16} /> Random
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setFsOpen(true)}
-                  className="squish inline-flex items-center gap-2 rounded-full bg-container/65 px-4 py-2.5 text-sm font-bold text-acc backdrop-blur hover:bg-container"
-                >
-                  <Icon name="expand" size={16} /> Pantalla completa
-                </button>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => (current ? setFsOpen(true) : fileRef.current?.click())}
-              className="squish hidden shrink-0 rounded-3xl border border-white/15 shadow-2xl sm:block"
-              aria-label="Abrir pantalla completa"
-            >
-              {current ? (
-                <CoverArt track={current} size="lg" />
-              ) : (
-                <div className="cv-placeholder flex h-36 w-36 items-center justify-center rounded-3xl text-acc lg:h-44 lg:w-44">
-                  <FoxIcon size={72} />
-                </div>
               )}
-            </button>
+              <button
+                type="button"
+                onClick={() => folderRef.current?.click()}
+                className="squish inline-flex items-center gap-2 rounded-full bg-container/65 px-4 py-2.5 text-sm font-bold text-fg/90 backdrop-blur hover:bg-container"
+              >
+                <Icon name="folder" size={16} /> Carpeta
+              </button>
+              {tracks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={playRandom}
+                  className="squish inline-flex items-center gap-2 rounded-full bg-container/55 px-4 py-2.5 text-sm font-bold text-fg/90 backdrop-blur"
+                >
+                  <Icon name="dice" size={16} /> Aleatorio
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setFsOpen(true)}
+                aria-label="Pantalla completa" title="Pantalla completa"
+                className="expand-view squish inline-flex items-center gap-2 rounded-full bg-container/65 px-4 py-2.5 text-sm font-bold text-acc backdrop-blur hover:bg-container"
+              >
+                <Icon name="expand" size={16} /> <span>Pantalla completa</span>
+              </button>
+            </div>
+            <div className="hero-toy">
+              <Orb stage />
+              <span>
+                {motion ? (
+                  <>
+                    <span className="hidden sm:inline">Toca para cambiar el color · Arrastra para lanzar</span>
+                    <span className="sm:hidden">Toca o arrastra</span>
+                  </>
+                ) : 'Toca para cambiar el color'}
+              </span>
+            </div>
           </div>
         </section>
       )}
@@ -365,9 +374,10 @@ export function LibraryView() {
                 key={t.id}
                 type="button"
                 onClick={() => playTrack(t.id, tracks.map((x) => x.id))}
-                className="glass squish group rounded-3xl p-2 text-left hover:border-acc/40 sm:p-2.5"
+                className="glass shelf-tile squish group rounded-3xl p-2 text-left hover:border-acc/40 sm:p-2.5"
               >
                 <CoverArt track={t} size="full" className="aspect-square rounded-2xl" />
+                <span className="tile-play"><Icon name="play" size={16} /></span>
                 <div className="mt-2 truncate px-0.5 text-xs font-bold group-hover:text-acc sm:text-sm">{t.title}</div>
                 <div className="truncate px-0.5 text-[11px] text-mut">{t.artist || 'Desconocido'}</div>
               </button>

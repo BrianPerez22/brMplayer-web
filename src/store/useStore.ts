@@ -154,7 +154,8 @@ function applyGlassVar(opacity: number): void {
 }
 
 const savedTheme = (localStorage.getItem(LS_THEME) as ThemeMode) || 'dark';
-const savedMotion = localStorage.getItem(LS_MOTION) !== 'off';
+const motionPreference = localStorage.getItem(LS_MOTION);
+const savedMotion = motionPreference === null ? !matchMedia('(prefers-reduced-motion: reduce)').matches : motionPreference === 'on';
 const savedGlass = Number(localStorage.getItem(LS_GLASS) || '0.58') || 0.58;
 applyThemeAttr(savedTheme);
 applyMotionAttr(savedMotion);

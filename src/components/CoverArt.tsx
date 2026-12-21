@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { coverUrl } from '../lib/api';
 import type { Track } from '../types';
-import { FoxIcon } from './FoxIcon';
+import { Pearl } from './Orb';
 
 export function CoverArt({
   track,
@@ -21,7 +21,7 @@ export function CoverArt({
     size === 'sm' ? 'h-11 w-11 rounded-2xl' :
     size === 'md' ? 'h-14 w-14 rounded-2xl' :
     size === 'lg' ? 'h-36 w-36 rounded-3xl sm:h-48 sm:w-48' :
-    'h-full w-full rounded-3xl';
+    'aspect-square w-full rounded-3xl';
 
   const showImg = track?.hasCover && !failed;
   return (
@@ -36,7 +36,7 @@ export function CoverArt({
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-acc">
-          <FoxIcon size={size === 'lg' || size === 'full' ? 56 : 24} />
+          <Pearl size={size === 'lg' || size === 'full' ? 56 : 24} />
         </div>
       )}
       {active && (

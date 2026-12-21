@@ -28,7 +28,6 @@ let accMode: AccentMode = (localStorage.getItem(LS_MODE) as AccentMode) || 'cove
 let accIdx = Number(localStorage.getItem(LS_IDX) || 0) % PAL.length;
 let customHex = localStorage.getItem(LS_CUSTOM) || '';
 let systemPalette: { primary: string; secondary?: string } | null = null;
-let held = false;
 let lp = 0;
 let rgbRAF = 0;
 let prevAcc = '';
@@ -101,7 +100,7 @@ function applyColors(primary: string, secondary?: string): void {
   const sec = secondary || shiftHue(primary, 52);
   rs.setProperty('--acc', primary);
   rs.setProperty('--sec', sec);
-  rs.setProperty('--on-acc', lum(primary) > 0.42 ? '#1a0c14' : '#ffffff');
+  rs.setProperty('--on-acc', lum(primary) > 0.20 ? '#1a0c14' : '#ffffff');
   syncFavicon(primary);
   progressFx.once();
 }
@@ -117,7 +116,9 @@ export function syncFavicon(color?: string): void {
   const c = color || getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#fb7185';
   if (c === lastFavicon) return;
   lastFavicon = c;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${c}"/><path d="M17 15L26.5 24.5H37.5L47 15L50 32.5L32 51L14 32.5L17 15Z" fill="#FFFFFF"/><circle cx="25.5" cy="32" r="2.1" fill="${c}"/><circle cx="38.5" cy="32" r="2.1" fill="${c}"/><path d="M29.5 42.5H34.5L32 45.8L29.5 42.5Z" fill="${c}"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="30" fill="${c}"/>
+</svg>`;
   let link = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
   if (!link) {
     link = document.createElement('link');
@@ -202,10 +203,6 @@ export async function applyCoverPalette(url: string | null): Promise<void> {
 }
 
 export function tapBall(): void {
-  if (held) {
-    held = false;
-    return;
-  }
   accMode = 'orb';
   localStorage.setItem(LS_MODE, 'orb');
   accIdx = (accIdx + 1) % PAL.length;
@@ -279,10 +276,8 @@ export const isRgb = () => !!rgbRAF;
 
 export const orbHold = {
   down(): void {
-    held = false;
     clearTimeout(lp);
     lp = window.setTimeout(() => {
-      held = true;
       rgbStart();
     }, 420);
   },
