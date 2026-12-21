@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { applySystemPalette, initAccent, orbHold, rgbStop, tapBall } from './fx/accent';
 import { initIdleFx } from './fx/idle';

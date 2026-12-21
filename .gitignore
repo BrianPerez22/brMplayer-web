@@ -1,6 +1,10 @@
 node_modules
+.next
+out
+out-desktop
 dist
 dist-desktop
 *.local
 *.tsbuildinfo
 .env
+next-env.d.ts

@@ -1,31 +1,31 @@
 {
   "name": "brmplayer-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MPL-2.0",
-  "description": "Interfaz web unificada (React + TypeScript + Tailwind) para brMplayer — diseño Caelestia × brplayer.",
+  "description": "Interfaz web unificada en Next.js + React + TypeScript + Tailwind para brMplayer.",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev-with-core.mjs",
-    "dev:web": "vite",
-    "build": "tsc -b && vite build",
-    "build:desktop": "tsc -b && vite build --mode desktop",
-    "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "dev:web": "next dev",
+    "build": "next build",
+    "build:desktop": "BRM_STATIC=1 NEXT_PUBLIC_BRM_PROFILE=desktop-local next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "next": "^15.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zustand": "^4.5.7"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2",
-    "vite": "^6.0.5"
+    "typescript": "^5.7.2"
   }
 }

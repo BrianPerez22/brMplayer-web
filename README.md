@@ -1,31 +1,29 @@
 # brMplayer-web
 
-Interfaz única en **React + TypeScript + Tailwind CSS** para **brMplayer**, diseñada con una fusión entre **Caelestia Shell** (superficies glassmorphic flotantes, paleta tonal dinámica MD3, degradados suaves y launcher `Ctrl+K`) y el alma de **brplayer** (bolita de color + RGB, botones *squishy*, barra de progreso viva de 6 efectos, visualizador de 14 modos, EQ de 10 bandas + sonido 3D y efectos de inactividad).
+Interfaz única en **Next.js (App Router) + React + TypeScript + Tailwind CSS** para **brMplayer**, diseñada con una fusión entre **Caelestia Shell** (superficies glassmorphic translúcidas, paleta tonal dinámica, degradados suaves y launcher `Ctrl+K`) y las animaciones características de **brplayer** (estilos dinámicos + RGB, barra de progreso viva de 6 efectos, visualizador de 14 modos, EQ de 10 bandas + sonido 3D, efectos de inactividad y modo completo sin animaciones).
 
-## Perfiles de compilación (Web y Arch Linux)
-
-El mismo código se compila para dos entornos gracias a `PlatformAdapter` ([src/platform/adapter.ts](src/platform/adapter.ts)):
+## Uso rápido (un solo comando)
 
 ```bash
 npm install
 
-# Desarrollo en un solo comando (arranca automáticamente ../brMplayer en local si no está encendido)
+# Arranca Next.js (http://localhost:3000) y levanta automáticamente ../brMplayer en modo local
 npm run dev
 
-# Solo frontend (si ya corres el core aparte o usas BRM_SERVER remoto)
+# Solo frontend (si el core corre aparte o usas BRM_SERVER remoto)
 npm run dev:web
 
-# Build web (servidor / hosting estático) -> dist/
+# Build producción web -> .next/
 npm run build
 
-# Build para empaquetar en brMplayer-linux (Tauri v2) -> dist-desktop/
+# Build estático para empaquetar en brMplayer-linux (Tauri v2) -> out-desktop/
 npm run build:desktop
 ```
 
 ## Variables opcionales
 
-- `BRM_SERVER` (solo en `npm run dev`): proxy de `/api` hacia tu instancia de `brMplayer`.
-- `VITE_API_BASE` (al compilar): URL base de la API (por defecto `/api/v1` en web).
+- `BRM_SERVER` (solo en `next dev` / proxy): URL del servidor `brMplayer` (por defecto `http://127.0.0.1:3010`).
+- `NEXT_PUBLIC_API_BASE`: URL base de la API en producción (por defecto `/api/v1` en web).
 
 ## Licencia
 

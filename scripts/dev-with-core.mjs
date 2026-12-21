@@ -66,13 +66,13 @@ function resolveCoreCommand() {
 }
 
 let coreProc = null;
-let viteProc = null;
+let nextProc = null;
 let cleaning = false;
 
 function cleanup(code = 0) {
   if (cleaning) return;
   cleaning = true;
-  if (viteProc && !viteProc.killed) viteProc.kill('SIGTERM');
+  if (nextProc && !nextProc.killed) nextProc.kill('SIGTERM');
   if (coreProc && !coreProc.killed) {
     console.log('\n[brMplayer] Cerrando core local…');
     coreProc.kill('SIGTERM');
@@ -105,16 +105,16 @@ async function main() {
 
     const ready = await waitForCore(120_000);
     if (ready) console.log(`[brMplayer] Core listo en ${targetUrl}`);
-    else console.warn('[brMplayer] El core tardó demasiado en responder; abriendo Vite de todos modos…');
+    else console.warn('[brMplayer] El core tardó demasiado en responder; abriendo Next.js de todos modos…');
   }
 
-  const viteBin = path.join(webDir, 'node_modules', '.bin', 'vite');
-  viteProc = spawn(viteBin, process.argv.slice(2), {
+  const nextBin = path.join(webDir, 'node_modules', '.bin', 'next');
+  nextProc = spawn(nextBin, ['dev', ...process.argv.slice(2)], {
     cwd: webDir,
     env: envWithCargo,
     stdio: 'inherit',
   });
-  viteProc.on('exit', (code) => cleanup(code ?? 0));
+  nextProc.on('exit', (code) => cleanup(code ?? 0));
 }
 
 main().catch((err) => {
