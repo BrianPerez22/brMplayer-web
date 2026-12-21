@@ -86,7 +86,7 @@ export const api = {
 
   folders: () => req<Folder[]>('/folders'),
   addFolder: (path: string, label?: string) =>
-    req<Folder>('/folders', { method: 'POST', body: JSON.stringify({ path, label }) }),
+    req<{ folder: Folder; total: number }>('/folders', { method: 'POST', body: JSON.stringify({ path, label }) }),
   removeFolder: (id: string) => req<{ ok: boolean }>(`/folders/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   playlists: () => req<Playlist[]>('/playlists'),

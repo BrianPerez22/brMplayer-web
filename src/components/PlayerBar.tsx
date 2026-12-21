@@ -30,11 +30,11 @@ export function PlayerBar() {
   const fav = track ? favorites.includes(track.id) : false;
 
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-30 p-3 sm:p-4">
-      <div className="glass-strong mx-auto max-w-[1440px] rounded-[1.9rem] px-3 py-2.5 shadow-2xl sm:px-5 sm:py-3">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_minmax(0,1fr)]">
+    <footer className="fixed inset-x-0 bottom-[4.3rem] z-30 px-2.5 pb-1 lg:bottom-0 lg:p-4">
+      <div className="glass-strong mx-auto max-w-[1440px] rounded-[1.6rem] px-2.5 py-2 shadow-2xl sm:rounded-[1.9rem] sm:px-5 sm:py-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_minmax(0,1fr)]">
           {/* Now playing */}
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => track && setFsOpen(true)}
@@ -44,10 +44,10 @@ export function PlayerBar() {
               <CoverArt track={track} size="sm" />
             </button>
             <div className="min-w-0 flex-1 cursor-pointer" onClick={() => track && setFsOpen(true)}>
-              <div className="truncate text-sm font-bold">{track ? track.title : 'Sin reproducción'}</div>
-              <div className="truncate text-xs text-mut">{track ? track.artist || 'Desconocido' : 'Elige una canción'}</div>
+              <div className="truncate text-[13px] font-bold sm:text-sm">{track ? track.title : 'Sin reproducción'}</div>
+              <div className="truncate text-[11px] text-mut sm:text-xs">{track ? track.artist || 'Desconocido' : 'Elige o arrastra un MP3'}</div>
             </div>
-            {track && (
+            {track && !track.isLocalImport && (
               <button
                 type="button"
                 onClick={() => void toggleFavorite(track.id)}
@@ -59,9 +59,9 @@ export function PlayerBar() {
             )}
           </div>
 
-          {/* Center controls + living progress bar */}
+          {/* Center controls */}
           <div className="flex flex-col items-center gap-0.5">
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setShuffle(!shuffle)}
@@ -70,19 +70,19 @@ export function PlayerBar() {
               >
                 <Icon name="shuf" size={16} />
               </button>
-              <button type="button" onClick={prev} className="squish rounded-full p-2 text-fg/90 hover:bg-container-high" aria-label="Anterior">
-                <Icon name="prev" size={18} />
+              <button type="button" onClick={prev} className="squish rounded-full p-1.5 text-fg/90 hover:bg-container-high sm:p-2" aria-label="Anterior">
+                <Icon name="prev" size={17} />
               </button>
               <button
                 type="button"
                 onClick={togglePlay}
-                className="squish flex h-11 w-11 items-center justify-center rounded-full bg-acc text-on-acc shadow-lg"
+                className="squish flex h-10 w-10 items-center justify-center rounded-full bg-acc text-on-acc shadow-lg sm:h-11 sm:w-11"
                 aria-label={playing ? 'Pausar' : 'Reproducir'}
               >
-                <Icon name={playing ? 'pause' : 'play'} size={19} />
+                <Icon name={playing ? 'pause' : 'play'} size={18} />
               </button>
-              <button type="button" onClick={next} className="squish rounded-full p-2 text-fg/90 hover:bg-container-high" aria-label="Siguiente">
-                <Icon name="next" size={18} />
+              <button type="button" onClick={next} className="squish rounded-full p-1.5 text-fg/90 hover:bg-container-high sm:p-2" aria-label="Siguiente">
+                <Icon name="next" size={17} />
               </button>
               <button
                 type="button"
@@ -146,14 +146,14 @@ export function PlayerBar() {
                 aria-label="Volumen"
               />
             </div>
-            <div className="hidden lg:block">
+            <div className="hidden xl:block">
               <Orb compact />
             </div>
           </div>
         </div>
 
-        {/* Barra de progreso en móvil */}
-        <div className="mt-1.5 flex items-center gap-2 md:hidden">
+        {/* Barra de progreso en móvil / vertical */}
+        <div className="mt-1 flex items-center gap-2 md:hidden">
           <span className="font-mono text-[10px] text-mut">{fmtTime(currentTime)}</span>
           <ProgressBar className="flex-1" />
           <span className="font-mono text-[10px] text-mut">{fmtTime(duration)}</span>

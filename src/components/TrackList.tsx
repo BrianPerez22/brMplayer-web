@@ -24,11 +24,12 @@ export function TrackList({
   const toggleFavorite = useStore((s) => s.toggleFavorite);
   const enqueue = useStore((s) => s.enqueue);
   const removeFromQueue = useStore((s) => s.removeFromQueue);
+  const removeLocalTrack = useStore((s) => s.removeLocalTrack);
   const toast = useStore((s) => s.toast);
 
   if (!tracks.length) {
     return (
-      <div className="glass flex flex-col items-center justify-center gap-3 rounded-[2rem] px-6 py-16 text-center text-mut">
+      <div className="glass flex flex-col items-center justify-center gap-3 rounded-[1.9rem] px-6 py-14 text-center text-mut">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-acc-soft text-acc">
           <Icon name="note" size={26} />
         </div>
@@ -38,7 +39,7 @@ export function TrackList({
   }
 
   return (
-    <div className="glass overflow-hidden rounded-[2rem] p-2">
+    <div className="glass overflow-hidden rounded-[1.9rem] p-1.5 sm:p-2">
       {tracks.map((t, idx) => {
         const active = t.id === currentId;
         const fav = favorites.includes(t.id);
@@ -47,37 +48,46 @@ export function TrackList({
           <div
             key={`${t.id}-${idx}`}
             onClick={() => (active ? togglePlay() : playTrack(t.id, queueIds ?? tracks.map((x) => x.id)))}
-            className={`group flex cursor-pointer items-center gap-3 rounded-[1.35rem] px-2.5 py-2 transition-colors ${
-              active ? 'bg-acc-soft' : 'hover:bg-container-high/70'
+            className={`group flex cursor-pointer items-center gap-2.5 rounded-[1.25rem] px-2 py-2 transition-colors sm:gap-3 sm:px-2.5 ${
+              active ? 'bg-acc-soft' : 'hover:bg-container-high/60'
             }`}
           >
             <CoverArt track={t} size="sm" active={active} playing={playing} />
             <div className="min-w-0 flex-1">
-              <div className={`truncate text-[15px] font-bold ${active ? 'text-acc' : 'text-fg'}`}>
-                {t.title}
+              <div className="flex items-center gap-1.5">
+                <span className={`truncate text-sm font-bold sm:text-[15px] ${active ? 'text-acc' : 'text-fg'}`}>
+                  {t.title}
+                </span>
+                {t.isLocalImport && (
+                  <span className="shrink-0 rounded-full bg-sec/20 px-2 py-0.5 text-[10px] font-bold text-sec">
+                    Local
+                  </span>
+                )}
               </div>
               <div className="truncate text-xs text-mut">
                 {t.artist || 'Artista desconocido'}
-                {t.album ? ` · ${t.album}` : ''}
+                {t.album && !t.isLocalImport ? ` · ${t.album}` : ''}
               </div>
             </div>
-            {plays > 0 && (
+            {plays > 0 && !t.isLocalImport && (
               <span className="hidden rounded-full bg-container-high px-2.5 py-0.5 font-mono text-[11px] font-semibold text-mut sm:inline-block">
                 {plays}×
               </span>
             )}
-            <span className="hidden font-mono text-xs text-mut tabular-nums md:inline-block">
+            <span className="font-mono text-[11px] text-mut tabular-nums sm:text-xs">
               {fmtTime(t.durationSec)}
             </span>
             <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-              <button
-                type="button"
-                onClick={() => void toggleFavorite(t.id)}
-                className={`squish rounded-full p-2 ${fav ? 'text-acc' : 'text-mut opacity-75 hover:opacity-100 hover:text-fg'}`}
-                aria-label="Favorita"
-              >
-                <Icon name={fav ? 'heartf' : 'heart'} size={17} />
-              </button>
+              {!t.isLocalImport && (
+                <button
+                  type="button"
+                  onClick={() => void toggleFavorite(t.id)}
+                  className={`squish rounded-full p-2 ${fav ? 'text-acc' : 'text-mut opacity-75 hover:opacity-100 hover:text-fg'}`}
+                  aria-label="Favorita"
+                >
+                  <Icon name={fav ? 'heartf' : 'heart'} size={16} />
+                </button>
+              )}
               {isQueue ? (
                 <button
                   type="button"
@@ -86,6 +96,15 @@ export function TrackList({
                   aria-label="Quitar de la cola"
                 >
                   <Icon name="close" size={16} />
+                </button>
+              ) : t.isLocalImport ? (
+                <button
+                  type="button"
+                  onClick={() => removeLocalTrack(t.id)}
+                  className="squish rounded-full p-2 text-mut hover:bg-err/15 hover:text-err"
+                  aria-label="Quitar archivo local"
+                >
+                  <Icon name="close" size={15} />
                 </button>
               ) : (
                 <>

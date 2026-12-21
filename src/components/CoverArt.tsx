@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { coverUrl } from '../lib/api';
 import type { Track } from '../types';
-import { Icon } from './Icon';
+import { FoxIcon } from './FoxIcon';
 
 export function CoverArt({
   track,
@@ -35,8 +35,8 @@ export function CoverArt({
           className="h-full w-full object-cover transition-transform duration-500"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-mut/70">
-          <Icon name="note" size={size === 'lg' || size === 'full' ? 42 : 20} />
+        <div className="flex h-full w-full items-center justify-center text-acc">
+          <FoxIcon size={size === 'lg' || size === 'full' ? 56 : 24} />
         </div>
       )}
       {active && (

@@ -356,7 +356,7 @@ function drawFrame() {
 }
 
 function loop(now: number) {
-  if (!canvas || mi === 0) { raf = 0; return; }
+  if (!canvas || mi === 0 || document.documentElement.dataset.motion === 'off') { raf = 0; return; }
   const dt = Math.min(0.05, Math.max(0.001, (now - (last || now)) / 1000));
   last = now;
   S.dt = dt;

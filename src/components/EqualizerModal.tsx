@@ -12,14 +12,14 @@ export function EqualizerModal() {
 
   return (
     <div
-      className="modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-md md:items-center md:p-6"
+      className="modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-md md:items-center md:p-6"
       onClick={() => setEqOpen(false)}
     >
       <div
-        className="modal-card glass-strong w-full max-w-2xl rounded-t-[2rem] p-5 md:rounded-[2rem] md:p-6"
+        className="modal-card glass-strong max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-t-[2rem] p-5 md:rounded-[2rem] md:p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-extrabold tracking-tight">Ecualizador &amp; Sonido 3D</h2>
             <p className="text-xs text-mut">10 bandas · Preset: {eqState.pre}</p>
@@ -45,7 +45,6 @@ export function EqualizerModal() {
           </div>
         </div>
 
-        {/* Presets */}
         <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
           {Object.keys(PRESETS).map((name) => (
             <button
@@ -63,14 +62,14 @@ export function EqualizerModal() {
           ))}
         </div>
 
-        {/* 10 bandas */}
-        <div className="mb-5 grid grid-cols-10 gap-1.5 rounded-3xl bg-surface/50 p-4">
+        {/* 5 columnas en vertical/móvil, 10 en escritorio */}
+        <div className="mb-5 grid grid-cols-5 gap-y-4 gap-x-1 rounded-3xl bg-surface/45 p-3 sm:grid-cols-10 sm:p-4">
           {LB.map((label, i) => {
             const val = eqState.g[i];
             return (
               <div key={label} className="flex flex-col items-center gap-2">
                 <span className="font-mono text-[10px] text-mut">{val > 0 ? `+${val}` : val}</span>
-                <div className="flex h-32 items-center justify-center">
+                <div className="flex h-24 items-center justify-center sm:h-32">
                   <input
                     type="range"
                     min={-12}
@@ -78,7 +77,7 @@ export function EqualizerModal() {
                     step={0.5}
                     value={val}
                     onChange={(e) => eqActions.setBand(i, Number(e.target.value))}
-                    className="brm-range w-28 -rotate-90"
+                    className="brm-range w-20 -rotate-90 sm:w-28"
                     aria-label={`${label} Hz`}
                   />
                 </div>
@@ -88,8 +87,7 @@ export function EqualizerModal() {
           })}
         </div>
 
-        {/* Sonido 3D */}
-        <div className="rounded-3xl bg-surface/50 p-4">
+        <div className="rounded-3xl bg-surface/45 p-4">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-sm font-bold">Sonido espacial 3D</span>
             <button

@@ -24,7 +24,7 @@ export const setIdleFxEnabled = (v: boolean): void => {
   if (!v) stopIdleFx();
 };
 
-function stopIdleFx(): void {
+export function stopIdleFx(): void {
   if (!live) return;
   const l = live;
   live = null;
@@ -34,7 +34,13 @@ function stopIdleFx(): void {
 }
 
 function startRandom(): void {
-  if (live || !isIdleFxEnabled() || window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return;
+  if (
+    live ||
+    !isIdleFxEnabled() ||
+    document.documentElement.dataset.motion === 'off' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.hidden
+  ) return;
   const pool = NAMES.filter((n) => n !== prev);
   const name = pool[(Math.random() * pool.length) | 0];
   prev = name;

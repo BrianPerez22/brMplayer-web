@@ -117,7 +117,7 @@ export function syncFavicon(color?: string): void {
   const c = color || getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#fb7185';
   if (c === lastFavicon) return;
   lastFavicon = c;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="${c}"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${c}"/><path d="M17 15L26.5 24.5H37.5L47 15L50 32.5L32 51L14 32.5L17 15Z" fill="#FFFFFF"/><circle cx="25.5" cy="32" r="2.1" fill="${c}"/><circle cx="38.5" cy="32" r="2.1" fill="${c}"/><path d="M29.5 42.5H34.5L32 45.8L29.5 42.5Z" fill="${c}"/></svg>`;
   let link = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
   if (!link) {
     link = document.createElement('link');

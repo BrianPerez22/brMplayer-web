@@ -8,7 +8,9 @@ const TAU = Math.PI * 2;
 const NFX = 6;
 export const PROGRESS_FX_NAMES = ['Agua', 'Electricidad', 'Fuego', 'Burbujas', 'Glitch', 'Píxeles'] as const;
 
-const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isCalm = () =>
+  document.documentElement.dataset.motion === 'off' ||
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface Particle { x: number; y: number; vx?: number; vy: number; l: number; w?: number; ph?: number; r?: number }
 interface Glitch { x: number; w: number; dy: number; dx: number; c: number }

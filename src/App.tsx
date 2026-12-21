@@ -1,13 +1,13 @@
-import { useEffect } from 'react';
-import { initAccent, orbHold, rgbStop, tapBall } from './fx/accent';
+import { useEffect, useRef, useState } from 'react';
+import { applySystemPalette, initAccent, orbHold, rgbStop, tapBall } from './fx/accent';
 import { initIdleFx } from './fx/idle';
 import { getPlatform } from './platform/adapter';
-import { applySystemPalette } from './fx/accent';
 import { useStore } from './store/useStore';
 import type { NavView } from './types';
 import { vz } from './visualizer/vz';
 import { AuthModal } from './components/AuthModal';
 import { EqualizerModal } from './components/EqualizerModal';
+import { FoxIcon } from './components/FoxIcon';
 import { FullScreen } from './components/FullScreen';
 import { Icon, type IconName } from './components/Icon';
 import { Orb } from './components/Orb';
@@ -18,13 +18,21 @@ import { LibraryView } from './views/LibraryView';
 import { RoomsView } from './views/RoomsView';
 import { SettingsView } from './views/SettingsView';
 
-const NAV: Array<{ id: NavView; label: string; icon: IconName }> = [
+const SIDE_NAV: Array<{ id: NavView; label: string; icon: IconName }> = [
   { id: 'home', label: 'Inicio', icon: 'home' },
   { id: 'library', label: 'Biblioteca', icon: 'library' },
   { id: 'favorites', label: 'Favoritas', icon: 'heart' },
   { id: 'playlists', label: 'Playlists', icon: 'list' },
   { id: 'queue', label: 'Cola', icon: 'queue' },
   { id: 'downloads', label: 'Descargas', icon: 'download' },
+  { id: 'rooms', label: 'Salas', icon: 'users' },
+  { id: 'settings', label: 'Ajustes', icon: 'sliders' },
+];
+
+const MOBILE_DOCK: Array<{ id: NavView; label: string; icon: IconName }> = [
+  { id: 'home', label: 'Inicio', icon: 'home' },
+  { id: 'library', label: 'Música', icon: 'library' },
+  { id: 'downloads', label: 'Bajar', icon: 'download' },
   { id: 'rooms', label: 'Salas', icon: 'users' },
   { id: 'settings', label: 'Ajustes', icon: 'sliders' },
 ];
@@ -45,6 +53,12 @@ export default function App() {
   const setEqOpen = useStore((s) => s.setEqOpen);
   const theme = useStore((s) => s.theme);
   const setTheme = useStore((s) => s.setTheme);
+  const motionEnabled = useStore((s) => s.motionEnabled);
+  const setMotionEnabled = useStore((s) => s.setMotionEnabled);
+  const importLocalFiles = useStore((s) => s.importLocalFiles);
+
+  const quickFileRef = useRef<HTMLInputElement | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     initAccent();
@@ -58,7 +72,7 @@ export default function App() {
     void bootstrap();
   }, [bootstrap]);
 
-  // Atajos globales de teclado (brplayer + launcher Caelestia Ctrl+K)
+  // Atajos globales de teclado
   useEffect(() => {
     let spaceTimer = 0;
     let spaceRgb = false;
@@ -117,32 +131,95 @@ export default function App() {
     };
   }, [setEqOpen, setFsOpen, setLauncherOpen]);
 
+  // Drag & Drop de MP3 / audio en cualquier lugar de la ventana
+  useEffect(() => {
+    let depth = 0;
+    const onDragEnter = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      depth++;
+      setDragging(true);
+    };
+    const onDragOver = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+    };
+    const onDragLeave = () => {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    };
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      if (e.dataTransfer?.files?.length) {
+        void importLocalFiles(e.dataTransfer.files, true);
+      }
+    };
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [importLocalFiles]);
+
   return (
-    <div className="min-h-[100dvh] pb-32 lg:flex lg:gap-4 lg:p-4 lg:pb-28">
-      {/* Sidebar flotante estilo Caelestia */}
+    <div className="min-h-[100dvh] pb-44 lg:flex lg:gap-4 lg:p-4 lg:pb-28">
+      <input
+        ref={quickFileRef}
+        type="file"
+        multiple
+        accept="audio/*,.mp3,.flac,.m4a,.wav,.ogg,.opus,.aac"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length) void importLocalFiles(e.target.files, true);
+          e.target.value = '';
+        }}
+      />
+
+      {/* Overlay de Drag & Drop */}
+      {dragging && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-surface/70 p-6 backdrop-blur-xl">
+          <div className="hero-gradient flex flex-col items-center gap-3 rounded-[2.5rem] px-10 py-12 text-center">
+            <FoxIcon size={64} className="text-acc" />
+            <div className="text-xl font-extrabold">Suelta tus pistas aquí</div>
+            <div className="text-sm text-mut">MP3, FLAC, M4A, WAV, OGG u Opus — se reproducen al instante.</div>
+          </div>
+        </div>
+      )}
+
+      {/* Sidebar flotante escritorio */}
       <aside
         id="brm-sidebar"
         className="glass hidden h-[calc(100dvh-8.5rem)] w-64 shrink-0 flex-col rounded-[2rem] p-4 lg:sticky lg:top-4 lg:flex"
       >
-        <div className="mb-5 flex items-center gap-3 px-2">
+        <div className="mb-5 flex items-center gap-3 px-1.5">
           <button
             type="button"
             onClick={tapBall}
-            className="squish h-10 w-10 rounded-2xl shadow-lg"
+            className="squish flex h-11 w-11 items-center justify-center rounded-2xl text-acc shadow-lg"
             style={{ background: 'linear-gradient(135deg, var(--acc), var(--sec))' }}
-            aria-label="Cambiar acento"
-          />
+            title="Cambiar estilo"
+            aria-label="brMplayer — cambiar estilo"
+          >
+            <FoxIcon size={28} />
+          </button>
           <div>
             <div className="text-lg font-extrabold leading-tight tracking-tight">brMplayer</div>
             <div className="flex items-center gap-1.5 text-[11px] text-mut">
               <span className={`h-2 w-2 rounded-full ${offlineError ? 'bg-warn' : 'bg-ok'}`} />
-              {caps ? (caps.mode === 'local' ? 'Local' : 'Servidor') : 'Conectando…'}
+              {caps ? (caps.mode === 'local' ? 'Local' : 'Servidor') : 'Navegador'}
             </div>
           </div>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto">
-          {NAV.map((item) => {
+          {SIDE_NAV.map((item) => {
             const active = view === item.id;
             return (
               <button
@@ -150,9 +227,7 @@ export default function App() {
                 type="button"
                 onClick={() => setView(item.id)}
                 className={`squish flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-bold ${
-                  active
-                    ? 'bg-acc-soft text-acc'
-                    : 'text-mut hover:bg-container-high/70 hover:text-fg'
+                  active ? 'bg-acc-soft text-acc' : 'text-mut hover:bg-container-high/65 hover:text-fg'
                 }`}
               >
                 <Icon name={item.icon} size={18} />
@@ -168,79 +243,109 @@ export default function App() {
         </nav>
 
         <div className="mt-3 space-y-2.5 border-t border-white/10 pt-3">
+          <button
+            type="button"
+            onClick={() => quickFileRef.current?.click()}
+            className="squish flex w-full items-center justify-center gap-2 rounded-full bg-acc-soft py-2 text-xs font-bold text-acc hover:bg-acc hover:text-on-acc"
+          >
+            <Icon name="fileAudio" size={15} /> Abrir MP3 local
+          </button>
           <Orb />
           <div className="flex items-center justify-between px-1 text-[11px] text-mut">
             <button
               type="button"
               onClick={() => setLauncherOpen(true)}
-              className="squish inline-flex items-center gap-1.5 rounded-full bg-container-high px-2.5 py-1 font-mono hover:text-fg"
+              className="squish rounded-full bg-container-high px-2.5 py-1 font-mono hover:text-fg"
             >
               Ctrl+K
             </button>
-            <button
-              type="button"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="squish rounded-full bg-container-high p-1.5 hover:text-acc"
-              aria-label="Cambiar tema"
-            >
-              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setMotionEnabled(!motionEnabled)}
+                className={`squish rounded-full p-1.5 ${motionEnabled ? 'bg-container-high text-mut hover:text-acc' : 'bg-acc text-on-acc'}`}
+                title={motionEnabled ? 'Quitar animaciones' : 'Activar animaciones'}
+                aria-label="Alternar animaciones"
+              >
+                <Icon name={motionEnabled ? 'zap' : 'zapOff'} size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                className="squish rounded-full bg-container-high p-1.5 hover:text-acc"
+                aria-label="Cambiar tema"
+              >
+                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main id="brm-main" className="min-w-0 flex-1 px-4 pt-4 lg:px-2 lg:pt-0">
-        {/* Top pill bar */}
-        <header id="brm-topbar" className="mb-5 flex items-center gap-3">
-          <div className="glass flex h-12 flex-1 items-center gap-2.5 rounded-full px-4">
-            <Icon name="search" size={18} className="text-mut" />
+      <main id="brm-main" className="min-w-0 flex-1 px-3 pt-3 sm:px-4 sm:pt-4 lg:px-2 lg:pt-0">
+        {/* Top bar adaptativa */}
+        <header id="brm-topbar" className="mb-4 flex items-center gap-2 sm:mb-5 sm:gap-3">
+          <button
+            type="button"
+            onClick={tapBall}
+            className="squish flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-acc shadow-lg lg:hidden"
+            style={{ background: 'linear-gradient(135deg, var(--acc), var(--sec))' }}
+            aria-label="Cambiar estilo"
+          >
+            <FoxIcon size={26} />
+          </button>
+          <div className="glass flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5 sm:h-12 sm:px-4">
+            <Icon name="search" size={17} className="shrink-0 text-mut" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar canciones, artistas o álbumes…"
+              placeholder="Buscar música…"
               className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-mut"
             />
             {search && (
               <button type="button" onClick={() => setSearch('')} className="text-mut hover:text-fg">
-                <Icon name="close" size={16} />
+                <Icon name="close" size={15} />
               </button>
             )}
           </div>
           <button
             type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="glass squish rounded-full p-3 text-mut hover:text-acc lg:hidden"
-            aria-label="Tema"
+            onClick={() => quickFileRef.current?.click()}
+            className="glass squish inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-acc lg:hidden"
+            title="Añadir MP3"
+            aria-label="Añadir MP3"
           >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+            <Icon name="fileAudio" size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setMotionEnabled(!motionEnabled)}
+            className={`squish flex h-11 w-11 shrink-0 items-center justify-center rounded-full lg:hidden ${
+              motionEnabled ? 'glass text-mut' : 'bg-acc text-on-acc'
+            }`}
+            title={motionEnabled ? 'Quitar animaciones' : 'Activar animaciones'}
+            aria-label="Alternar animaciones"
+          >
+            <Icon name={motionEnabled ? 'zap' : 'zapOff'} size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className="glass squish flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mut hover:text-acc lg:hidden"
+            aria-label="Cambiar tema"
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />
           </button>
         </header>
 
-        {/* Mobile nav pills */}
-        <nav className="mb-5 flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setView(item.id)}
-              className={`squish inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold ${
-                view === item.id ? 'bg-acc text-on-acc' : 'glass text-mut'
-              }`}
-            >
-              <Icon name={item.icon} size={15} />
-              {item.label}
-            </button>
-          ))}
-        </nav>
-
         {offlineError && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-warn/30 bg-warn/10 px-5 py-3.5 text-sm text-warn">
-            <span>No se pudo conectar con <b>brMplayer</b>: {offlineError}</span>
+          <div className="glass mb-4 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-warn/30 px-4 py-3 text-xs text-warn sm:text-sm">
+            <span>Core local no detectado. Puedes abrir cualquier MP3 o carpeta aquí mismo.</span>
             <button
               type="button"
               onClick={() => void bootstrap()}
-              className="squish rounded-full bg-warn/20 px-3.5 py-1 text-xs font-bold"
+              className="squish rounded-full bg-warn/20 px-3 py-1 text-xs font-bold"
             >
               Reintentar
             </button>
@@ -262,8 +367,36 @@ export default function App() {
         )}
       </main>
 
+      {/* Bottom Dock exclusivo para pantallas verticales / móvil */}
+      <nav
+        aria-label="Navegación principal"
+        className="glass-strong fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-x-0 border-b-0 px-1 pb-[calc(0.45rem+env(safe-area-inset-bottom,0px))] pt-1.5 lg:hidden"
+      >
+        {MOBILE_DOCK.map((item) => {
+          const active =
+            view === item.id ||
+            (item.id === 'library' && (view === 'favorites' || view === 'playlists' || view === 'queue'));
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setView(item.id)}
+              className={`squish relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-bold ${
+                active ? 'text-acc' : 'text-mut'
+              }`}
+            >
+              <Icon name={item.icon} size={19} />
+              <span>{item.label}</span>
+              {item.id === 'downloads' && jobsCount > 0 && (
+                <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-acc" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Toasts */}
-      <div className="pointer-events-none fixed right-4 top-4 z-[70] flex flex-col gap-2">
+      <div className="pointer-events-none fixed right-3 top-3 z-[70] flex flex-col gap-2 sm:right-4 sm:top-4">
         {toasts.map((t) => (
           <div
             key={t.id}

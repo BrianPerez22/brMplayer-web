@@ -38,7 +38,7 @@ export function ProgressBar({ className = '' }: { className?: string }) {
     <div
       className={`sk-wrap ${className}`}
       onPointerDown={handlePointer}
-      title="Clic para saltar · Toca la bolita para cambiar animación"
+      title="Clic para saltar · Toca el punto para cambiar estilo de barra"
       role="slider"
       aria-label="Progreso de reproducción"
       aria-valuemin={0}

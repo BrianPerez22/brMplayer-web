@@ -54,6 +54,9 @@ export interface Track {
   mtimeMs: number;
   hasCover: boolean;
   coverHash: string | null;
+  /** Presente cuando el archivo se importó directo en el navegador (MP3/audio local sin servidor). */
+  blobUrl?: string;
+  isLocalImport?: boolean;
 }
 
 export interface Playlist {

@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { au } from '../audio/element';
 import { api, coverUrl, streamUrl } from '../lib/api';
 import { applyCoverPalette } from '../fx/accent';
+import { stopIdleFx } from '../fx/idle';
+import { progressFx } from '../fx/progressFx';
 import { getPlatform } from '../platform/adapter';
 import type {
   Capabilities,
@@ -21,6 +23,41 @@ export interface ToastItem {
   tone?: 'ok' | 'err' | 'info';
 }
 
+const AUDIO_EXT = /\.(mp3|flac|m4a|aac|wav|ogg|opus|aiff|aif|alac|caf|webm)$/i;
+
+function splitName(filename: string): { artist: string; title: string } {
+  const stem = filename.replace(/\.[^.]+$/, '').trim();
+  const idx = stem.indexOf(' - ');
+  if (idx > 0) {
+    return {
+      artist: stem.slice(0, idx).trim(),
+      title: stem.slice(idx + 3).trim() || stem,
+    };
+  }
+  return { artist: '', title: stem };
+}
+
+function probeDuration(url: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    const tmp = new Audio();
+    tmp.preload = 'metadata';
+    const done = (v: number | null) => {
+      tmp.src = '';
+      resolve(v);
+    };
+    const timer = window.setTimeout(() => done(null), 2500);
+    tmp.onloadedmetadata = () => {
+      clearTimeout(timer);
+      done(isFinite(tmp.duration) && tmp.duration > 0 ? tmp.duration : null);
+    };
+    tmp.onerror = () => {
+      clearTimeout(timer);
+      done(null);
+    };
+    tmp.src = url;
+  });
+}
+
 interface AppStore {
   capabilities: Capabilities | null;
   authenticated: boolean;
@@ -35,7 +72,11 @@ interface AppStore {
   eqOpen: boolean;
   launcherOpen: boolean;
   theme: ThemeMode;
+  motionEnabled: boolean;
+  glassOpacity: number;
 
+  serverTracks: Track[];
+  localTracks: Track[];
   tracks: Track[];
   favorites: string[];
   playlists: Playlist[];
@@ -60,6 +101,8 @@ interface AppStore {
   setEqOpen: (v: boolean) => void;
   setLauncherOpen: (v: boolean) => void;
   setTheme: (t: ThemeMode) => void;
+  setMotionEnabled: (v: boolean) => void;
+  setGlassOpacity: (v: number) => void;
   setAuthModalOpen: (v: boolean) => void;
   toast: (text: string, tone?: 'ok' | 'err' | 'info') => void;
 
@@ -67,6 +110,8 @@ interface AppStore {
   refreshLibrary: () => Promise<void>;
   refreshDownloader: () => Promise<void>;
   upsertJob: (job: JobDto) => void;
+  importLocalFiles: (files: FileList | File[], autoPlay?: boolean) => Promise<number>;
+  removeLocalTrack: (id: string) => void;
 
   playTrack: (id: string, queueIds?: string[]) => void;
   togglePlay: () => void;
@@ -85,6 +130,8 @@ interface AppStore {
 }
 
 const LS_THEME = 'brm.theme';
+const LS_MOTION = 'brm.motion';
+const LS_GLASS = 'brm.glass';
 let toastSeq = 1;
 
 function applyThemeAttr(theme: ThemeMode): void {
@@ -93,8 +140,25 @@ function applyThemeAttr(theme: ThemeMode): void {
   else root.setAttribute('data-theme', theme);
 }
 
+function applyMotionAttr(enabled: boolean): void {
+  document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+  if (!enabled) stopIdleFx();
+  progressFx.once();
+  if (enabled && !au.paused) progressFx.kick();
+}
+
+function applyGlassVar(opacity: number): void {
+  const clamped = Math.min(0.95, Math.max(0.32, opacity));
+  document.documentElement.style.setProperty('--glass-a', `${Math.round(clamped * 100)}%`);
+  document.documentElement.style.setProperty('--glass-strong-a', `${Math.round(Math.min(0.96, clamped + 0.14) * 100)}%`);
+}
+
 const savedTheme = (localStorage.getItem(LS_THEME) as ThemeMode) || 'dark';
+const savedMotion = localStorage.getItem(LS_MOTION) !== 'off';
+const savedGlass = Number(localStorage.getItem(LS_GLASS) || '0.58') || 0.58;
 applyThemeAttr(savedTheme);
+applyMotionAttr(savedMotion);
+applyGlassVar(savedGlass);
 
 export const useStore = create<AppStore>((set, get) => ({
   capabilities: null,
@@ -110,7 +174,11 @@ export const useStore = create<AppStore>((set, get) => ({
   eqOpen: false,
   launcherOpen: false,
   theme: savedTheme,
+  motionEnabled: savedMotion,
+  glassOpacity: savedGlass,
 
+  serverTracks: [],
+  localTracks: [],
   tracks: [],
   favorites: [],
   playlists: [],
@@ -140,6 +208,17 @@ export const useStore = create<AppStore>((set, get) => ({
     applyThemeAttr(theme);
     set({ theme });
   },
+  setMotionEnabled: (motionEnabled) => {
+    localStorage.setItem(LS_MOTION, motionEnabled ? 'on' : 'off');
+    applyMotionAttr(motionEnabled);
+    set({ motionEnabled });
+  },
+  setGlassOpacity: (glassOpacity) => {
+    const clamped = Math.min(0.95, Math.max(0.32, glassOpacity));
+    localStorage.setItem(LS_GLASS, String(clamped));
+    applyGlassVar(clamped);
+    set({ glassOpacity: clamped });
+  },
 
   toast: (text, tone = 'info') => {
     const id = toastSeq++;
@@ -162,14 +241,14 @@ export const useStore = create<AppStore>((set, get) => ({
       await get().refreshDownloader();
       connectSse();
     } catch (e) {
-      set({ offlineError: e instanceof Error ? e.message : 'No se pudo conectar con brMplayer.' });
+      set({ offlineError: e instanceof Error ? e.message : 'No se pudo conectar con brMplayer (aún puedes abrir MP3 locales).' });
     } finally {
       set({ loading: false });
     }
   },
 
   refreshLibrary: async () => {
-    const [tracks, favorites, playlists, statsArr] = await Promise.all([
+    const [serverTracks, favorites, playlists, statsArr] = await Promise.all([
       api.tracks(),
       api.favorites().catch(() => []),
       api.playlists().catch(() => []),
@@ -177,7 +256,8 @@ export const useStore = create<AppStore>((set, get) => ({
     ]);
     const stats: Record<string, TrackStat> = {};
     statsArr.forEach((s) => { stats[s.trackId] = s; });
-    set({ tracks, favorites, playlists, stats });
+    const localTracks = get().localTracks;
+    set({ serverTracks, tracks: [...localTracks, ...serverTracks], favorites, playlists, stats });
   },
 
   refreshDownloader: async () => {
@@ -191,6 +271,91 @@ export const useStore = create<AppStore>((set, get) => ({
     } catch {
       // ignorar si no hay sesión aún
     }
+  },
+
+  importLocalFiles: async (fileList, autoPlay = true) => {
+    const files = Array.from(fileList).filter(
+      (f) => f.type.startsWith('audio/') || AUDIO_EXT.test(f.name),
+    );
+    if (!files.length) {
+      get().toast('No se encontraron archivos de audio compatibles', 'err');
+      return 0;
+    }
+
+    const added: Track[] = [];
+    for (const file of files) {
+      const blobUrl = URL.createObjectURL(file);
+      const { artist, title } = splitName(file.name);
+      const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'audio';
+      const id = `local:${crypto.randomUUID()}`;
+      added.push({
+        id,
+        folderId: 'browser-local',
+        path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
+        filename: file.name,
+        title,
+        artist,
+        album: 'Archivo local',
+        trackNo: null,
+        discNo: null,
+        year: null,
+        durationSec: null,
+        bitrateKbps: null,
+        sampleRate: null,
+        format: ext,
+        size: file.size,
+        mtimeMs: file.lastModified || Date.now(),
+        hasCover: false,
+        coverHash: null,
+        blobUrl,
+        isLocalImport: true,
+      });
+    }
+
+    set((s) => {
+      const localTracks = [...added, ...s.localTracks];
+      return { localTracks, tracks: [...localTracks, ...s.serverTracks] };
+    });
+
+    get().toast(
+      added.length === 1 ? `Añadida: ${added[0].title}` : `${added.length} pistas locales añadidas`,
+      'ok',
+    );
+
+    if (autoPlay && added.length > 0 && !get().playing) {
+      get().playTrack(added[0].id, added.map((t) => t.id));
+    }
+
+    // Completar duración en segundo plano sin bloquear reproducción
+    for (const t of added.slice(0, 40)) {
+      if (!t.blobUrl) continue;
+      void probeDuration(t.blobUrl).then((dur) => {
+        if (!dur) return;
+        set((s) => {
+          const patch = (arr: Track[]) => arr.map((x) => (x.id === t.id ? { ...x, durationSec: dur } : x));
+          return {
+            localTracks: patch(s.localTracks),
+            tracks: patch(s.tracks),
+            duration: s.currentId === t.id ? dur : s.duration,
+          };
+        });
+      });
+    }
+
+    return added.length;
+  },
+
+  removeLocalTrack: (id) => {
+    const target = get().localTracks.find((t) => t.id === id);
+    if (target?.blobUrl) URL.revokeObjectURL(target.blobUrl);
+    set((s) => {
+      const localTracks = s.localTracks.filter((t) => t.id !== id);
+      return {
+        localTracks,
+        tracks: [...localTracks, ...s.serverTracks],
+        queue: s.queue.filter((x) => x !== id),
+      };
+    });
   },
 
   upsertJob: (job) => {
@@ -221,12 +386,14 @@ export const useStore = create<AppStore>((set, get) => ({
     if (!track) return;
     const nextQueue = queueIds ?? (state.queue.includes(id) ? state.queue : [id, ...state.queue.filter((x) => x !== id)]);
     set({ currentId: id, queue: nextQueue, currentTime: 0, duration: track.durationSec || 0 });
-    au.src = streamUrl(id);
+    au.src = track.blobUrl || streamUrl(id);
     au.playbackRate = state.playbackRate;
     void au.play().catch(() => {});
-    api.recordPlay(id).then((st) => {
-      set((s) => ({ stats: { ...s.stats, [id]: st } }));
-    }).catch(() => {});
+    if (!track.isLocalImport) {
+      api.recordPlay(id).then((st) => {
+        set((s) => ({ stats: { ...s.stats, [id]: st } }));
+      }).catch(() => {});
+    }
     const cv = track.hasCover ? coverUrl(id) : null;
     void applyCoverPalette(cv);
     if ('mediaSession' in navigator) {
@@ -323,6 +490,10 @@ export const useStore = create<AppStore>((set, get) => ({
   removeFromQueue: (idx) => set((s) => ({ queue: s.queue.filter((_, i) => i !== idx) })),
 
   toggleFavorite: async (id) => {
+    if (id.startsWith('local:')) {
+      get().toast('Las favoritas persistentes requieren canciones del core', 'info');
+      return;
+    }
     const isFav = get().favorites.includes(id);
     const next = !isFav;
     set((s) => ({ favorites: next ? [id, ...s.favorites] : s.favorites.filter((x) => x !== id) }));
@@ -374,7 +545,6 @@ export const useStore = create<AppStore>((set, get) => ({
   },
 }));
 
-/* Wiring del <audio> único hacia el store */
 au.addEventListener('play', () => useStore.setState({ playing: true }));
 au.addEventListener('pause', () => useStore.setState({ playing: false }));
 au.addEventListener('timeupdate', () => useStore.setState({ currentTime: au.currentTime || 0 }));
@@ -405,9 +575,7 @@ function connectSse(): void {
       // ignorar
     }
   };
-  sseSource.onerror = () => {
-    // EventSource reconecta automáticamente
-  };
+  sseSource.onerror = () => {};
 }
 
 export function fmtTime(sec: number | null | undefined): string {
