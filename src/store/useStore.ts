@@ -1,3 +1,10 @@
+import { saveSong, savedSongs, deleteSong } from '../lib/offline';
+function combined(local: Track[], remote: Track[]) {
+  const ids = new Set(local.map(t => t.id));
+  return [...local, ...remote.filter(t => !ids.has(t.id))];
+}
+let restored = false;
+const pending = new Set<string>();
 import { create } from 'zustand';
 import { au } from '../audio/element';
 import { api, coverUrl, streamUrl } from '../lib/api';
@@ -63,6 +70,9 @@ interface AppStore {
   authenticated: boolean;
   authModalOpen: boolean;
   loading: boolean;
+  cacheReady: boolean;
+  goOffline: () => void;
+  saveOffline: (track: Track) => Promise<void>;
   offlineError: string | null;
 
   view: NavView;
@@ -166,6 +176,7 @@ export const useStore = create<AppStore>((set, get) => ({
   authenticated: true,
   authModalOpen: false,
   loading: true,
+  cacheReady: false,
   offlineError: null,
 
   view: 'home',
@@ -229,8 +240,52 @@ export const useStore = create<AppStore>((set, get) => ({
     }, 3200);
   },
 
+  goOffline: () => {
+    sseSource?.close();
+    const { localTracks, queue, currentId } = get();
+    const ids = new Set(localTracks.map(t => t.id));
+    if (currentId && !ids.has(currentId)) {
+      au.pause();
+      au.removeAttribute('src');
+      au.load();
+    }
+    set({ offlineError: 'Sin conexión', loading: false, tracks: localTracks,
+      view: 'home', search: '', queue: queue.filter(id => ids.has(id)),
+      currentId: currentId && ids.has(currentId) ? currentId : null });
+  },
+
+  saveOffline: async (track) => {
+    if (pending.has(track.id) || get().localTracks.some(t => t.id === track.id)) return;
+    pending.add(track.id);
+    get().toast('Guardando en este dispositivo…', 'info');
+    try {
+      void navigator.storage?.persist?.().catch(() => {});
+      const res = await fetch(streamUrl(track.id));
+      if (res.status !== 200) throw new Error();
+      const blob = await res.blob();
+      if (track.size && blob.size !== track.size) throw new Error();
+      const copy = await saveSong({ ...track, isLocalImport: true, hasCover: false }, blob);
+      set(s => {
+        const localTracks = [copy, ...s.localTracks];
+        return { localTracks, tracks: combined(localTracks, s.offlineError ? [] : s.serverTracks) };
+      });
+      get().toast('Guardada para escuchar sin conexión', 'ok');
+    } catch {
+      get().toast('No se pudo guardar. Revisa la conexión y el espacio libre.', 'err');
+    } finally { pending.delete(track.id); }
+  },
+
   bootstrap: async () => {
-    set({ loading: true, offlineError: null });
+    set({ offlineError: null });
+    if (!restored) {
+      restored = true;
+      try {
+        const localTracks = await savedSongs();
+        set({ localTracks, tracks: localTracks });
+      } catch { get().toast('No se pudo abrir el almacenamiento local', 'err'); }
+    }
+    if (!navigator.onLine || localStorage.getItem('brm.offline') === '1') return get().goOffline();
+    const timer = window.setTimeout(() => { if (get().loading) get().goOffline(); }, 8000);
     try {
       const caps = await api.capabilities();
       const sess = await api.session().catch(() => ({ authenticated: !caps.authRequired }));
@@ -240,10 +295,11 @@ export const useStore = create<AppStore>((set, get) => ({
         api.folders().then((folders) => set({ folders })).catch(() => {});
       }
       await get().refreshDownloader();
-      connectSse();
-    } catch (e) {
-      set({ offlineError: e instanceof Error ? e.message : 'No se pudo conectar con brMplayer (aún puedes abrir MP3 locales).' });
+      if (!get().offlineError) connectSse();
+    } catch {
+      get().goOffline();
     } finally {
+      clearTimeout(timer);
       set({ loading: false });
     }
   },
@@ -258,7 +314,7 @@ export const useStore = create<AppStore>((set, get) => ({
     const stats: Record<string, TrackStat> = {};
     statsArr.forEach((s) => { stats[s.trackId] = s; });
     const localTracks = get().localTracks;
-    set({ serverTracks, tracks: [...localTracks, ...serverTracks], favorites, playlists, stats });
+    set({ serverTracks, tracks: combined(localTracks, get().offlineError ? [] : serverTracks), favorites, playlists, stats });
   },
 
   refreshDownloader: async () => {
@@ -283,13 +339,14 @@ export const useStore = create<AppStore>((set, get) => ({
       return 0;
     }
 
+    void navigator.storage?.persist?.().catch(() => {});
     const added: Track[] = [];
     for (const file of files) {
-      const blobUrl = URL.createObjectURL(file);
+
       const { artist, title } = splitName(file.name);
       const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'audio';
       const id = `local:${crypto.randomUUID()}`;
-      added.push({
+      try { added.push(await saveSong({
         id,
         folderId: 'browser-local',
         path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
@@ -308,14 +365,18 @@ export const useStore = create<AppStore>((set, get) => ({
         mtimeMs: file.lastModified || Date.now(),
         hasCover: false,
         coverHash: null,
-        blobUrl,
+
         isLocalImport: true,
-      });
+      }, file)); } catch {
+        get().toast('No se pudo guardar ' + file.name + '. Comprueba el espacio disponible.', 'err');
+        break;
+      }
     }
 
+    if (!added.length) return 0;
     set((s) => {
       const localTracks = [...added, ...s.localTracks];
-      return { localTracks, tracks: [...localTracks, ...s.serverTracks] };
+      return { localTracks, tracks: combined(localTracks, s.offlineError ? [] : s.serverTracks) };
     });
 
     get().toast(
@@ -346,14 +407,22 @@ export const useStore = create<AppStore>((set, get) => ({
     return added.length;
   },
 
-  removeLocalTrack: (id) => {
+  removeLocalTrack: async (id) => {
+    if (!confirm('¿Quitar esta canción del dispositivo? El archivo original se conserva.')) return;
+    try { await deleteSong(id); } catch { get().toast('No se pudo eliminar', 'err'); return; }
+    if (get().currentId === id) {
+      au.pause();
+      au.removeAttribute('src');
+      au.load();
+      set({ currentId: null, playing: false });
+    }
     const target = get().localTracks.find((t) => t.id === id);
     if (target?.blobUrl) URL.revokeObjectURL(target.blobUrl);
     set((s) => {
       const localTracks = s.localTracks.filter((t) => t.id !== id);
       return {
         localTracks,
-        tracks: [...localTracks, ...s.serverTracks],
+        tracks: combined(localTracks, s.offlineError ? [] : s.serverTracks),
         queue: s.queue.filter((x) => x !== id),
       };
     });

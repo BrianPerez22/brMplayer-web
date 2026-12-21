@@ -70,7 +70,16 @@ export default function App() {
         if (pal?.primary) applySystemPalette(pal.primary, pal.secondary);
       })
       .catch(() => {});
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => useStore.setState({ cacheReady: true }))
+        .catch(() => useStore.getState().toast('No se pudo preparar la app sin conexión', 'err'));
+    }
     void bootstrap();
+    const disconnected = () => useStore.getState().goOffline();
+    window.addEventListener('offline', disconnected);
+    return () => window.removeEventListener('offline', disconnected);
   }, [bootstrap]);
 
   // Atajos globales de teclado
@@ -214,7 +223,7 @@ export default function App() {
             <div className="text-lg font-extrabold leading-tight tracking-tight">brMplayer</div>
             <div className="flex items-center gap-1.5 text-[11px] text-mut">
               <span className={`h-2 w-2 rounded-full ${offlineError ? 'bg-warn' : 'bg-ok'}`} />
-              {caps ? (caps.mode === 'local' ? 'Local' : 'Servidor') : 'Navegador'}
+              {offlineError ? 'Sin conexión' : caps ? (caps.mode === 'local' ? 'Local' : 'Servidor') : 'Navegador'}
             </div>
           </div>
         </div>
@@ -345,19 +354,6 @@ export default function App() {
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />
           </button>
         </header>
-
-        {offlineError && (
-          <div className="glass mb-4 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-warn/30 px-4 py-3 text-xs text-warn sm:text-sm">
-            <span>Core local no detectado. Puedes abrir cualquier MP3 o carpeta aquí mismo.</span>
-            <button
-              type="button"
-              onClick={() => void bootstrap()}
-              className="squish rounded-full bg-warn/20 px-3 py-1 text-xs font-bold"
-            >
-              Reintentar
-            </button>
-          </div>
-        )}
 
         {loading ? (
           <div className="glass flex items-center justify-center rounded-[2rem] py-20 text-sm text-mut">

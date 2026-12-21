@@ -9,6 +9,7 @@
     "dev": "node scripts/dev-with-core.mjs",
     "dev:web": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/cache-app.mjs",
     "build:desktop": "BRM_STATIC=1 NEXT_PUBLIC_BRM_PROFILE=desktop-local next build",
     "start": "next start",
     "typecheck": "tsc --noEmit"

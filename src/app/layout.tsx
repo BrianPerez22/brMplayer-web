@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '../index.css';
 
 export const metadata: Metadata = {
+  manifest: '/manifest.webmanifest',
   title: 'brMplayer',
   description: 'Interfaz web unificada para brMplayer — estética Caelestia × brplayer.',
   icons: {

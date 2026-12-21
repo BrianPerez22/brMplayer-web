@@ -8,3 +8,4 @@ dist-desktop
 *.tsbuildinfo
 .env
 next-env.d.ts
+/public/sw.js

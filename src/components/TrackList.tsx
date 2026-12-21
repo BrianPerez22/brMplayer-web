@@ -24,6 +24,7 @@ export function TrackList({
   const toggleFavorite = useStore((s) => s.toggleFavorite);
   const enqueue = useStore((s) => s.enqueue);
   const removeFromQueue = useStore((s) => s.removeFromQueue);
+  const saveOffline = useStore(s => s.saveOffline);
   const removeLocalTrack = useStore((s) => s.removeLocalTrack);
   const toast = useStore((s) => s.toast);
 
@@ -102,12 +103,16 @@ export function TrackList({
                   type="button"
                   onClick={() => removeLocalTrack(t.id)}
                   className="squish rounded-full p-2 text-mut hover:bg-err/15 hover:text-err"
-                  aria-label="Quitar archivo local"
+                  aria-label="Quitar del dispositivo" title="Guardada sin conexión"
                 >
                   <Icon name="close" size={15} />
                 </button>
               ) : (
                 <>
+                  <button type="button" aria-label="Guardar sin conexión" title="Guardar sin conexión"
+                    className="squish rounded-full p-2 text-acc hover:bg-acc-soft" onClick={() => void saveOffline(t)}>
+                    <Icon name="download" size={18} />
+                  </button>
                   <button
                     type="button"
                     onClick={() => enqueue(t.id, true)}

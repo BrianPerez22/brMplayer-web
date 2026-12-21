@@ -30,6 +30,9 @@ export function LibraryView() {
   const importLocalFiles = useStore((s) => s.importLocalFiles);
   const toast = useStore((s) => s.toast);
 
+  const offline = useStore(s => !!s.offlineError);
+  const saved = useStore(s => s.localTracks.length);
+  const ready = useStore(s => s.cacheReady);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const folderRef = useRef<HTMLInputElement | null>(null);
 
@@ -268,6 +271,26 @@ export function LibraryView() {
   return (
     <div className="view-enter space-y-5 sm:space-y-6">
       {hiddenPickers}
+      <section className="glass flex flex-wrap items-center justify-between gap-3 rounded-3xl px-4 py-3">
+        <div>
+          <h2 className="text-sm font-bold">Modo sin conexión</h2>
+          <p aria-live="polite" className="text-xs text-mut">
+            {ready ? 'App guardada' : 'Preparando la app…'} · {saved} {saved === 1 ? 'pista local' : 'pistas locales'}
+          </p>
+        </div>
+        <button type="button" role="switch" aria-label="Modo sin conexión" aria-checked={offline}
+          className={`rounded-full px-4 py-2 text-xs font-bold ${offline ? 'bg-acc text-on-acc' : 'bg-container-high text-fg'}`}
+          onClick={() => {
+            localStorage.setItem('brm.offline', offline ? '0' : '1');
+            if (offline) void useStore.getState().bootstrap();
+            else useStore.getState().goOffline();
+          }}>{offline ? 'Volver al servidor' : 'Activar'}</button>
+        <div className="flex w-full flex-wrap items-center gap-2">
+          <button type="button" onClick={() => fileRef.current?.click()}
+            className="rounded-full bg-acc-soft px-4 py-2 text-sm font-bold text-acc">+ Importar audio</button>
+          <p className="flex-1 text-xs text-mut">Se guarda solo en este dispositivo. {offline ? 'Elige archivos descargados en tu iPhone.' : 'Usa ↓ junto a una canción para guardarla.'}</p>
+        </div>
+      </section>
       {view === 'library' && subTabs}
 
       {view === 'home' && (
