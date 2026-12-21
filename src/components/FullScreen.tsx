@@ -37,6 +37,13 @@ export function FullScreen() {
 
   if (!open) return null;
   const track = tracks.find((t) => t.id === currentId) || null;
+  const toggleBrowserFs = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    } else {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+  };
 
   return (
     <div
@@ -66,14 +73,25 @@ export function FullScreen() {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setEqOpen(true)}
-          className="squish rounded-full glass p-2.5"
-          aria-label="Ecualizador"
-        >
-          <Icon name="eq" size={18} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleBrowserFs}
+            className="squish rounded-full glass p-2.5"
+            title="Expandir ventana a pantalla completa"
+            aria-label="Pantalla completa del navegador"
+          >
+            <Icon name="expand" size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setEqOpen(true)}
+            className="squish rounded-full glass p-2.5"
+            aria-label="Ecualizador"
+          >
+            <Icon name="eq" size={18} />
+          </button>
+        </div>
       </div>
 
       {/* Stage */}

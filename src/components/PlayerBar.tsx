@@ -86,6 +86,15 @@ export function PlayerBar() {
               </button>
               <button
                 type="button"
+                onClick={() => setFsOpen(true)}
+                className="squish rounded-full p-1.5 text-mut hover:bg-container-high hover:text-acc md:hidden"
+                title="Pantalla completa"
+                aria-label="Pantalla completa"
+              >
+                <Icon name="expand" size={17} />
+              </button>
+              <button
+                type="button"
                 onClick={cycleRepeat}
                 className={`squish hidden rounded-full p-2 md:inline-flex ${repeat !== 'off' ? 'text-acc' : 'text-mut hover:text-fg'}`}
                 aria-label="Repetir"
@@ -121,10 +130,11 @@ export function PlayerBar() {
             <button
               type="button"
               onClick={() => setFsOpen(true)}
-              className="squish rounded-full p-2 text-mut hover:bg-container-high hover:text-fg"
-              aria-label="Visualizador"
+              className="squish rounded-full bg-acc-soft p-2 text-acc hover:bg-acc hover:text-on-acc"
+              title="Pantalla completa y visualizador"
+              aria-label="Pantalla completa"
             >
-              <Icon name="viz" size={18} />
+              <Icon name="expand" size={17} />
             </button>
             <div className="flex items-center gap-1.5 px-1">
               <button

@@ -329,6 +329,13 @@ export function LibraryView() {
                     <Icon name="dice" size={16} /> Random
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setFsOpen(true)}
+                  className="squish inline-flex items-center gap-2 rounded-full bg-container/65 px-4 py-2.5 text-sm font-bold text-acc backdrop-blur hover:bg-container"
+                >
+                  <Icon name="expand" size={16} /> Pantalla completa
+                </button>
               </div>
             </div>
             <button

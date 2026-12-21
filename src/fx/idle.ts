@@ -34,13 +34,9 @@ export function stopIdleFx(): void {
 }
 
 function startRandom(): void {
-  if (
-    live ||
-    !isIdleFxEnabled() ||
-    document.documentElement.dataset.motion === 'off' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    document.hidden
-  ) return;
+  const m = document.documentElement.dataset.motion;
+  const reduced = m === 'off' || (m !== 'on' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (live || !isIdleFxEnabled() || reduced || document.hidden) return;
   const pool = NAMES.filter((n) => n !== prev);
   const name = pool[(Math.random() * pool.length) | 0];
   prev = name;

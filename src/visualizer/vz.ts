@@ -45,6 +45,7 @@ const setUi = (p: Partial<VzUi>) => {
 
 let canvas: HTMLCanvasElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
+let resizeObs: ResizeObserver | null = null;
 let raf = 0;
 let w = 0;
 let h = 0;
@@ -367,12 +368,19 @@ function loop(now: number) {
 
 export const vz = {
   attach(c: HTMLCanvasElement | null) {
+    resizeObs?.disconnect();
+    resizeObs = null;
     canvas = c;
     ctx = c ? c.getContext('2d') : null;
     if (c) {
+      resizeObs = new ResizeObserver(() => {
+        this.resize();
+      });
+      resizeObs.observe(c);
       this.resize();
-      if (mi > 0 && !raf) {
+      if (mi > 0 && !raf && document.documentElement.dataset.motion !== 'off') {
         initAudioEngine();
+        last = 0;
         raf = requestAnimationFrame(loop);
       }
     } else if (raf) {
@@ -383,6 +391,7 @@ export const vz = {
   resize() {
     if (!canvas) return;
     const r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
     const dpr = Math.min(devicePixelRatio || 1, 1.75);
     w = Math.max(1, Math.round(r.width));
     h = Math.max(1, Math.round(r.height));
@@ -392,17 +401,21 @@ export const vz = {
   },
   setMode(m: number) {
     mi = ((m % VZ_MODES.length) + VZ_MODES.length) % VZ_MODES.length;
-    initMode(mi);
     setUi({ mode: mi, name: VZ_MODES[mi], viz: mi !== 0, crt: mi === 6 });
-    if (mi > 0 && canvas && !raf) {
-      initAudioEngine();
-      last = 0;
-      raf = requestAnimationFrame(loop);
-    }
-    if (mi === 0 && raf) {
-      cancelAnimationFrame(raf);
-      raf = 0;
-    }
+    requestAnimationFrame(() => {
+      this.resize();
+      initMode(mi);
+      if (mi > 0 && canvas && document.documentElement.dataset.motion !== 'off') {
+        initAudioEngine();
+        if (!raf) {
+          last = 0;
+          raf = requestAnimationFrame(loop);
+        }
+      } else if (mi === 0 && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    });
     if (!au.paused) initAudioEngine();
   },
   step(delta: number) {

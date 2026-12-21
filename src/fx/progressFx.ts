@@ -8,9 +8,12 @@ const TAU = Math.PI * 2;
 const NFX = 6;
 export const PROGRESS_FX_NAMES = ['Agua', 'Electricidad', 'Fuego', 'Burbujas', 'Glitch', 'Píxeles'] as const;
 
-const isCalm = () =>
-  document.documentElement.dataset.motion === 'off' ||
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isCalm = () => {
+  const m = document.documentElement.dataset.motion;
+  if (m === 'off') return true;
+  if (m === 'on') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+};
 
 interface Particle { x: number; y: number; vx?: number; vy: number; l: number; w?: number; ph?: number; r?: number }
 interface Glitch { x: number; w: number; dy: number; dx: number; c: number }
@@ -217,7 +220,7 @@ function draw(dt: number): void {
 
 function loop(now: number): void {
   raf = 0;
-  if (document.hidden || au.paused) return;
+  if (document.hidden || au.paused || isCalm()) return;
   const dt = Math.min(0.1, (now - last) / 1000);
   if (dt >= 0.032 || !last) {
     last = now;
@@ -266,6 +269,7 @@ export const progressFx = {
     ro.observe(c);
     bars.add(b);
     once();
+    kick();
     return () => { ro.disconnect(); bars.delete(b); };
   },
   once,
@@ -273,6 +277,8 @@ export const progressFx = {
   next(): void {
     fx = (fx + 1) % NFX;
     popUntil = performance.now() + 600;
+    once();
+    kick();
     if (!raf) popLoop();
   },
   get fx() {
