@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { TrackEditor } from './TrackEditor';
 import { api } from '../lib/api';
 import { fmtTime, useStore } from '../store/useStore';
 import type { Track } from '../types';
@@ -15,6 +17,11 @@ export function TrackList({
   emptyText?: string;
   isQueue?: boolean;
 }) {
+  const [editing, setEditing] = useState<Track | null>(null);
+  const sessionRequired = useStore(s => s.capabilities?.authRequired);
+  const authenticated = useStore(s => s.authenticated);
+  const serverTracks = useStore(s => s.serverTracks);
+  const offline = useStore(s => !!s.offlineError);
   const currentId = useStore((s) => s.currentId);
   const playing = useStore((s) => s.playing);
   const favorites = useStore((s) => s.favorites);
@@ -79,6 +86,13 @@ export function TrackList({
               {fmtTime(t.durationSec)}
             </span>
             <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+              {!offline && sessionRequired && (!t.isLocalImport || serverTracks.some(remote => remote.id === t.id)) && (
+                <button type="button" className="squish min-h-10 shrink-0 px-2 text-lg text-acc"
+                  aria-label={`Editar ${t.title}`} onClick={() => {
+                    if (authenticated) setEditing(t.isLocalImport ? serverTracks.find(remote => remote.id === t.id) ?? t : t);
+                    else useStore.getState().setAuthModalOpen(true);
+                  }}>⋯</button>
+              )}
               {!t.isLocalImport && (
                 <button
                   type="button"
@@ -139,6 +153,7 @@ export function TrackList({
           </div>
         );
       })}
+      {editing && <TrackEditor track={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { HoldButton } from '../components/HoldButton';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { fmtTime, useStore } from '../store/useStore';
@@ -31,6 +32,7 @@ export function DownloadsView() {
   const [target, setTarget] = useState<JobTarget>(canServer ? 'server' : 'device');
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
+  const [analysisTarget, setAnalysisTarget] = useState<JobTarget | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisDto | null>(null);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [ackRadio, setAckRadio] = useState(false);
@@ -52,6 +54,7 @@ export function DownloadsView() {
     setBusy(true);
     try {
       const res = await api.dlAnalyze(activeTarget, url.trim());
+      setAnalysisTarget(activeTarget);
       setAnalysis(res);
       const sel: Record<string, boolean> = {};
       res.entries.forEach((en) => { sel[en.id] = en.selectedByDefault; });
@@ -65,7 +68,7 @@ export function DownloadsView() {
   };
 
   const handleConfirm = async () => {
-    if (!analysis) return;
+    if (!analysis || busy || analysisTarget !== activeTarget) return;
     const ids = Object.entries(selected).filter(([, v]) => v).map(([k]) => k);
     if (!ids.length) {
       toast('Selecciona al menos una canción', 'err');
@@ -100,7 +103,7 @@ export function DownloadsView() {
           <div className="flex gap-1 rounded-full bg-container-high p-1 text-xs font-bold">
             <button
               type="button"
-              onClick={() => setTarget('device')}
+              onClick={() => { setAnalysis(null); setTarget('device'); }}
               className={`squish rounded-full px-3.5 py-1.5 ${activeTarget === 'device' ? 'bg-acc text-on-acc' : 'text-mut'}`}
             >
               A mi dispositivo
@@ -109,7 +112,7 @@ export function DownloadsView() {
               type="button"
               onClick={() => {
                 if (caps?.authRequired && !authenticated) setAuthModalOpen(true);
-                else setTarget('server');
+                else { setAnalysis(null); setTarget('server'); }
               }}
               className={`squish rounded-full px-3.5 py-1.5 ${activeTarget === 'server' ? 'bg-acc text-on-acc' : 'text-mut'}`}
             >
@@ -140,7 +143,7 @@ export function DownloadsView() {
       </form>
 
       {/* Vista previa del análisis */}
-      {analysis && (
+      {analysis && analysisTarget === activeTarget && (
         <div className="glass-strong space-y-4 rounded-[2rem] p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -193,14 +196,16 @@ export function DownloadsView() {
             <button type="button" onClick={() => setAnalysis(null)} className="squish rounded-full bg-container-high px-4 py-2 text-xs font-bold">
               Cancelar
             </button>
-            <button
-              type="button"
-              onClick={() => void handleConfirm()}
-              disabled={busy || (analysis.requiresRadioAck && !ackRadio)}
-              className="squish rounded-full bg-acc px-5 py-2 text-xs font-bold text-on-acc disabled:opacity-45"
-            >
-              Descargar selección
-            </button>
+            {activeTarget === 'server' ? (
+              <HoldButton label="descargar" onConfirm={() => void handleConfirm()}
+                disabled={busy || !Object.values(selected).some(Boolean) || (analysis.requiresRadioAck && !ackRadio)} />
+            ) : (
+              <button type="button" onClick={() => void handleConfirm()}
+                disabled={busy || (analysis.requiresRadioAck && !ackRadio)}
+                className="squish rounded-full bg-acc px-5 py-2 text-xs font-bold text-on-acc disabled:opacity-45">
+                Descargar selección
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -76,6 +76,13 @@ npm run dev
 
 Abre **http://localhost:3000**.
 
+Para administrar canciones del servidor, configura `BRM_USER` y una contraseña propia
+en `BRM_PASSWORD` antes de iniciar el core. Si accedes desde otra dirección tras un
+proxy, incluye el origen exacto de la interfaz en `BRM_ALLOWED_ORIGINS` (esquema, host y puerto).
+En BrMusic abre **Ajustes → Cuenta del servidor** e inicia sesión. En **Música**,
+el menú de una canción permite cambiar su título o enviarla a la papelera. Puedes recuperarla desde **Ajustes → Papelera del servidor**.
+
+
 *(Para usar una carpeta de música distinta a `~/Music`:)*
 
 ```bash

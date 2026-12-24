@@ -84,6 +84,12 @@ export const api = {
     }),
   logout: () => req<{ authenticated: boolean }>('/auth/logout', { method: 'POST' }),
 
+  trash: () => req<{ id: string; track: Track; deletedAtMs: number }[]>('/trash'),
+  restoreTrack: (id: string) => req<{ ok: boolean }>(`/trash/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
+  renameTrack: (id: string, title: string) => req<{ ok: boolean }>(`/tracks/${encodeURIComponent(id)}`, {
+    method: 'PATCH', body: JSON.stringify({ title }),
+  }),
+  deleteTrack: (id: string) => req<{ ok: boolean }>(`/tracks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   tracks: (q?: string) => req<Track[]>(`/tracks${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   scanLibrary: () => req<{ ok: boolean; total: number }>('/library/scan', { method: 'POST' }),
 

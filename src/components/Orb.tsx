@@ -54,37 +54,30 @@ export function Orb({ compact = false, stage = false }: { compact?: boolean; sta
     const unsubscribe = onBeat(({ strength, interval, side }) => {
       const el = pearl.current;
       if (!el || gesture.current.id !== -1 || el.closest('[data-flying]') || !el.getClientRects().length) return;
+      const wake = droplet.current;
+      const currentScale = getComputedStyle(el).scale;
+      const currentWake = wake ? getComputedStyle(wake).transform : 'none';
       animations.splice(0).forEach((animation) => animation.cancel());
-      const jump = (stage ? 23 : 12) * strength;
-      const shift = side * (stage ? 13 : 21) * strength;
-      const k = .18 * strength;
-      const timing = { duration: Math.min(660, Math.max(220, interval * .94)), easing: 'linear' };
+
+      const swell = (stage ? .13 : .08) * strength;
+      const drift = side * (21 + 15 * strength);
+      const timing = {
+        duration: Math.min(760, Math.max(260, interval * 1.12)),
+        easing: 'ease-in-out',
+      };
       animations.push(el.animate([
-        { transform: 'none', offset: 0 },
-        { transform: `translateY(${k * 50}%) scale(${1 + k},${1 - k})`, offset: .1 },
-        { transform: `translate(${shift * .5}%,${-jump * .7}%) scale(${1 - k * .6},${1 + k * .6})`, offset: .26 },
-        { transform: `translate(${shift}%,${-jump}%)`, offset: .43, easing: 'ease-in' },
-        { transform: `translate(${shift * .75}%,${k * 32}%) scale(${1 + k * .65},${1 - k * .65})`, offset: .73 },
-        { transform: 'scale(.98,1.02)', offset: .89 },
-        { transform: 'none', offset: 1 },
+        { scale: currentScale },
+        { scale: `${1 + swell} ${1 - swell}`, offset: .28 },
+        { scale: `${1 - swell * .3} ${1 + swell * .3}`, offset: .65 },
+        { scale: '1' },
       ], timing));
-      // The smaller mass trails the jump, then catches up just after landing.
-      if (droplet.current) {
-        const lag = 46 + 32 * strength;
-        animations.push(droplet.current.animate([
+
+      if (wake) {
+        animations.push(wake.animate([
+          { transform: currentWake },
+          { transform: `translate(${drift}px, ${12 * strength}px)`, offset: .4 },
+          { transform: `translate(${-drift * .35}px, ${-7 * strength}px)`, offset: .76 },
           { transform: 'none' },
-          { transform: `translate(${-side * lag * .76}px, ${lag * .65}px)`, offset: .34 },
-          { transform: 'none', offset: .54 },
-          { transform: `translate(${side * lag * .75}px, ${-lag * .55}px)`, offset: .76 },
-          { transform: 'none' },
-        ], timing));
-      }
-      if (shadow.current) {
-        animations.push(shadow.current.animate([
-          { transform: 'none', opacity: .23 },
-          { transform: `translateX(${shift * 1.4}%) scaleX(${1 + k})`, opacity: .23 - k * .9, offset: .43 },
-          { transform: `translateX(${shift}%) scaleX(.92)`, opacity: .28, offset: .73 },
-          { transform: 'none', opacity: .23 },
         ], timing));
       }
     });

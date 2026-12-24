@@ -1,3 +1,4 @@
+import { ServerTrash } from '../components/ServerTrash';
 import { useEffect, useRef, useState } from 'react';
 import { getAccentMode, setAccentMode, subscribeAccent, type AccentMode } from '../fx/accent';
 import { isIdleFxEnabled, setIdleFxEnabled } from '../fx/idle';
@@ -6,7 +7,7 @@ import { getPlatform } from '../platform/adapter';
 import { useStore } from '../store/useStore';
 import type { ThemeMode, ToolsStatus } from '../types';
 import { Icon } from '../components/Icon';
-import { Orb } from '../components/Orb';
+import { Orb, Pearl } from '../components/Orb';
 
 export function SettingsView() {
   const theme = useStore((s) => s.theme);
@@ -343,22 +344,35 @@ export function SettingsView() {
       <section className="glass space-y-3 rounded-[2rem] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-extrabold sm:text-lg">Conexión con brMplayer</h2>
-          {caps?.authRequired && (
-            <button
-              type="button"
-              onClick={() => {
-                if (authenticated) {
-                  api.logout().then(() => useStore.setState({ authenticated: false }));
-                } else {
-                  setAuthModalOpen(true);
-                }
-              }}
-              className="squish rounded-full bg-container-high px-4 py-1.5 text-xs font-bold"
-            >
-              {authenticated ? 'Cerrar sesión' : 'Iniciar sesión'}
-            </button>
-          )}
         </div>
+        {caps && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.4rem] border border-white/10 bg-acc-soft p-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="text-acc"><Pearl size={30} /></span>
+              <div>
+                <div className="text-sm font-extrabold">Cuenta del servidor</div>
+                <div className="text-xs text-mut">
+                  {caps.authRequired ? (authenticated ? 'Sesión activa' : 'Sesión cerrada') : 'Acceso local'}
+                </div>
+              </div>
+            </div>
+            {caps.authRequired && (
+              <button type="button"
+                onClick={() => {
+                  if (!authenticated) {
+                    setAuthModalOpen(true);
+                    return;
+                  }
+                  void api.logout().then(() => useStore.setState({ authenticated: false }))
+                    .catch(() => toast('No se pudo cerrar la sesión', 'err'));
+                }}
+                className="squish min-h-11 rounded-full bg-acc px-4 text-sm font-bold text-on-acc">
+                {authenticated ? 'Cerrar sesión' : 'Iniciar sesión'}
+              </button>
+            )}
+          </div>
+        )}
+        {caps?.authRequired && <ServerTrash />}
         <div className="grid gap-2 text-xs text-mut sm:grid-cols-2">
           <div>Modo: <b className="text-fg">{caps?.mode || 'Solo navegador (offline)'}</b></div>
           <div>Versión core: <b className="font-mono text-fg">{caps?.version || '—'}</b></div>
