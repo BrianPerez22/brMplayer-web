@@ -7,7 +7,7 @@ let restored = false;
 const pending = new Set<string>();
 import { create } from 'zustand';
 import { au } from '../audio/element';
-import { api, coverUrl, streamUrl } from '../lib/api';
+import { api, trackCoverUrl, streamUrl } from '../lib/api';
 import { applyCoverPalette } from '../fx/accent';
 import { stopIdleFx } from '../fx/idle';
 import { progressFx } from '../fx/progressFx';
@@ -28,6 +28,12 @@ export interface ToastItem {
   id: number;
   text: string;
   tone?: 'ok' | 'err' | 'info';
+}
+
+// La IP de Tailscale por HTTP no ofrece randomUUID en Safari.
+function localTrackId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return 'local:' + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 const AUDIO_EXT = /\.(mp3|flac|m4a|aac|wav|ogg|opus|aiff|aif|alac|caf|webm)$/i;
@@ -264,7 +270,7 @@ export const useStore = create<AppStore>((set, get) => ({
       if (res.status !== 200) throw new Error();
       const blob = await res.blob();
       if (track.size && blob.size !== track.size) throw new Error();
-      const copy = await saveSong({ ...track, isLocalImport: true, hasCover: false }, blob);
+      const copy = await saveSong({ ...track, isLocalImport: true }, blob);
       set(s => {
         const localTracks = [copy, ...s.localTracks];
         return { localTracks, tracks: combined(localTracks, s.offlineError ? [] : s.serverTracks) };
@@ -341,36 +347,42 @@ export const useStore = create<AppStore>((set, get) => ({
 
     void navigator.storage?.persist?.().catch(() => {});
     const added: Track[] = [];
+    let failed = 0;
     for (const file of files) {
-
-      const { artist, title } = splitName(file.name);
-      const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'audio';
-      const id = `local:${crypto.randomUUID()}`;
-      try { added.push(await saveSong({
-        id,
-        folderId: 'browser-local',
-        path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
-        filename: file.name,
-        title,
-        artist,
-        album: 'Archivo local',
-        trackNo: null,
-        discNo: null,
-        year: null,
-        durationSec: null,
-        bitrateKbps: null,
-        sampleRate: null,
-        format: ext,
-        size: file.size,
-        mtimeMs: file.lastModified || Date.now(),
-        hasCover: false,
-        coverHash: null,
-
-        isLocalImport: true,
-      }, file)); } catch {
-        get().toast('No se pudo guardar ' + file.name + '. Comprueba el espacio disponible.', 'err');
-        break;
+      try {
+        const { artist, title } = splitName(file.name);
+        const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'audio';
+        added.push(await saveSong({
+          id: localTrackId(),
+          folderId: 'browser-local',
+          path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
+          filename: file.name,
+          title,
+          artist,
+          album: 'Archivo local',
+          trackNo: null,
+          discNo: null,
+          year: null,
+          durationSec: null,
+          bitrateKbps: null,
+          sampleRate: null,
+          format: ext,
+          size: file.size,
+          mtimeMs: file.lastModified || Date.now(),
+          hasCover: false,
+          coverHash: null,
+          isLocalImport: true,
+        }, file));
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+          get().toast(`Espacio insuficiente. Se guardaron ${added.length} de ${files.length} pistas.`, 'err');
+          break;
+        }
+        failed++;
       }
+    }
+    if (failed) {
+      get().toast(`No se pudieron importar ${failed} de ${files.length} archivos. Comprueba que estén descargados en el dispositivo.`, 'err');
     }
 
     if (!added.length) return 0;
@@ -417,6 +429,7 @@ export const useStore = create<AppStore>((set, get) => ({
       set({ currentId: null, playing: false });
     }
     const target = get().localTracks.find((t) => t.id === id);
+    if (target?.localCoverUrl) URL.revokeObjectURL(target.localCoverUrl);
     if (target?.blobUrl) URL.revokeObjectURL(target.blobUrl);
     set((s) => {
       const localTracks = s.localTracks.filter((t) => t.id !== id);
@@ -464,7 +477,7 @@ export const useStore = create<AppStore>((set, get) => ({
         set((s) => ({ stats: { ...s.stats, [id]: st } }));
       }).catch(() => {});
     }
-    const cv = track.hasCover ? coverUrl(id) : null;
+    const cv = trackCoverUrl(track);
     void applyCoverPalette(cv);
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({

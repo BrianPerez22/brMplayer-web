@@ -30,22 +30,22 @@ export function PlayerBar() {
   const fav = track ? favorites.includes(track.id) : false;
 
   return (
-    <footer className="fixed inset-x-0 bottom-[4.3rem] z-30 px-2.5 pb-1 lg:bottom-0 lg:p-4">
+    <footer className="shrink-0 lg:fixed lg:inset-x-0 lg:z-30 px-2.5 pb-1 lg:bottom-0 lg:p-4">
       <div className="glass-strong mx-auto max-w-[1440px] rounded-[1.6rem] px-2.5 py-2 shadow-2xl sm:rounded-[1.9rem] sm:px-5 sm:py-3">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_minmax(0,1fr)]">
           {/* Now playing */}
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
-              onClick={() => track && setFsOpen(true)}
+              onClick={() => setFsOpen(true)}
               className="squish shrink-0"
               aria-label="Abrir pantalla completa"
             >
               <CoverArt track={track} size="sm" />
             </button>
-            <div className="min-w-0 flex-1 cursor-pointer" onClick={() => track && setFsOpen(true)}>
+            <div className="min-w-0 flex-1 cursor-pointer" onClick={() => setFsOpen(true)}>
               <div className="truncate text-[13px] font-bold sm:text-sm">{track ? track.title : 'Sin reproducción'}</div>
-              <div className="truncate text-[11px] text-mut sm:text-xs">{track ? track.artist || 'Desconocido' : 'Elige o arrastra un MP3'}</div>
+              {track && <div className="truncate text-[11px] text-mut sm:text-xs">{track.artist || 'Desconocido'}</div>}
             </div>
             {track && !track.isLocalImport && (
               <button

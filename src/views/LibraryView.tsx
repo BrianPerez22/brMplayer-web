@@ -18,7 +18,6 @@ export function LibraryView() {
   const setView = useStore((s) => s.setView);
   const queue = useStore((s) => s.queue);
   const currentId = useStore((s) => s.currentId);
-  const motion = useStore((s) => s.motionEnabled);
   const playing = useStore((s) => s.playing);
   const search = useStore((s) => s.search);
   const stats = useStore((s) => s.stats);
@@ -100,7 +99,6 @@ export function LibraryView() {
         ref={folderRef}
         type="file"
         multiple
-        accept="audio/*"
         // @ts-expect-error webkitdirectory es estándar en navegadores modernos
         webkitdirectory=""
         className="hidden"
@@ -275,7 +273,7 @@ export function LibraryView() {
         <div>
           <h2 className="text-sm font-bold">Modo sin conexión</h2>
           <p aria-live="polite" className="text-xs text-mut">
-            {ready ? 'App guardada' : 'Preparando la app…'} · {saved} {saved === 1 ? 'pista local' : 'pistas locales'}
+            {ready && 'App guardada · '}{saved} {saved === 1 ? 'pista local' : 'pistas locales'}
           </p>
         </div>
         <button type="button" role="switch" aria-label="Modo sin conexión" aria-checked={offline}
@@ -288,7 +286,6 @@ export function LibraryView() {
         <div className="flex w-full flex-wrap items-center gap-2">
           <button type="button" onClick={() => fileRef.current?.click()}
             className="rounded-full bg-acc-soft px-4 py-2 text-sm font-bold text-acc">+ Importar audio</button>
-          <p className="flex-1 text-xs text-mut">Se guarda solo en este dispositivo. {offline ? 'Elige archivos descargados en tu iPhone.' : 'Usa ↓ junto a una canción para guardarla.'}</p>
         </div>
       </section>
       {view === 'library' && subTabs}
@@ -311,13 +308,13 @@ export function LibraryView() {
                   {playing ? 'Ahora suena' : current ? 'Listo para reproducir' : 'Tu reproductor local'}
                 </div>
                 <h1 className="mt-3.5 text-[1.18rem] font-extrabold leading-[1.2] tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl">
-                  {current ? current.title : 'Tu música, sin complicaciones'}
+                  {current ? current.title : 'Tu música'}
                 </h1>
-                <p className={`mt-1.5 text-sm text-mut sm:text-base ${current ? 'truncate' : ''}`}>
-                  {current
-                    ? `${current.artist || 'Artista desconocido'}${current.album ? ` · ${current.album}` : ''}`
-                    : 'Arrastra archivos MP3 aquí o elige una pista o carpeta local.'}
-                </p>
+                {current && (
+                  <p className="mt-1.5 truncate text-sm text-mut sm:text-base">
+                    {current.artist || 'Artista desconocido'}{current.album && ` · ${current.album}`}
+                  </p>
+                )}
               </div>
             </div>
             <div className="hero-actions flex flex-wrap items-center gap-2">
@@ -375,14 +372,6 @@ export function LibraryView() {
             </div>
             <div className="hero-toy">
               <Orb stage />
-              <span>
-                {motion ? (
-                  <>
-                    <span className="hidden sm:inline">Toca para cambiar el color · Arrastra para lanzar</span>
-                    <span className="sm:hidden">Toca o arrastra</span>
-                  </>
-                ) : 'Toca para cambiar el color'}
-              </span>
             </div>
           </div>
         </section>
@@ -462,7 +451,7 @@ export function LibraryView() {
           emptyText={
             search
               ? 'No hubo resultados para esa búsqueda.'
-              : 'Arrastra un MP3 aquí, pulsa «+ Pista» o añade una carpeta.'
+              : 'Biblioteca vacía'
           }
         />
       </section>

@@ -56,6 +56,7 @@ export interface Track {
   coverHash: string | null;
   /** Presente cuando el archivo se importó directo en el navegador (MP3/audio local sin servidor). */
   blobUrl?: string;
+  localCoverUrl?: string;
   isLocalImport?: boolean;
 }
 

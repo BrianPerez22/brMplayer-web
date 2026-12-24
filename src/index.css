@@ -603,7 +603,6 @@ button:active > .pearl { transform: scale(1.14, .77); }
   border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
 }
 .hero-toy { grid-area: 1 / 2 / 3 / 3; position: relative; text-align: center; min-width: 0; }
-.hero-toy > span { display: block; position: relative; font-size: .73rem; color: var(--fg); text-wrap: balance; text-shadow: 0 1px 12px var(--card); pointer-events: none; }
 .orb-stage { height: 202px; width: 100%; --diameter: clamp(94px,9vw,132px); }
 .orbits,.orbits i {
   position: absolute; border-radius: 50%; pointer-events: none;
@@ -634,7 +633,6 @@ button:active > .pearl { transform: scale(1.14, .77); }
   .hero-cover { width: 76px; }
   .hero-toy { grid-area: 1 / 2; }
   .hero-actions { grid-column: 1 / -1; z-index: 1; }
-  .hero-toy > span { font-size: .66rem; }
   .orb-stage { height: 130px; --diameter: 74px; }
   .hero-info h1 { font-size: 1.65rem; }
   footer .glass-strong { border-radius: 1.65rem; }
@@ -644,7 +642,6 @@ button:active > .pearl { transform: scale(1.14, .77); }
 @media (max-width: 599px) {
   .hero-layout { grid-template-columns: minmax(0,1fr) 36%; }
   .hero-cover { display:none; }
-  .hero-toy > span { font-size: .68rem; }
   .hero-info > div > div { padding-inline: .5rem; font-size: .66rem; }
   .hero-actions { gap: .45rem; }
   .hero-actions button { padding-inline: .72rem; min-height: 40px; gap: .32rem; }
@@ -655,7 +652,6 @@ button:active > .pearl { transform: scale(1.14, .77); }
 
 .hero-info h1 { overflow-wrap: anywhere; }
 .hero-toy { isolation: isolate; }
-.hero-toy > span { z-index: 1; }
 .hero-actions .expand-view { padding: 0; width: 44px; justify-content: center; }
 .hero-actions .expand-view span { display: none; }
 @media (max-width: 599px) {
@@ -684,3 +680,93 @@ button:active > .pearl { transform: scale(1.14, .77); }
 
 :root[data-motion="off"] .orb-body { scale: none; }
 :root[data-motion="off"] button:active > .pearl { transform: none; }
+
+/* Safari y app instalada comparten el mismo espacio útil. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+@media (max-width: 1023px) {
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+  }
+  #brm-main {
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    padding-bottom: 1rem;
+  }
+  .app-shell footer { padding-top: .375rem; }
+  .app-shell input:not([type=range]), .app-shell select, .app-shell textarea {
+    font-size: 16px;
+  }
+  .app-shell .modal-backdrop {
+    padding-inline: max(12px, var(--safe-left)) max(12px, var(--safe-right));
+    padding-block: calc(var(--safe-top) + 10px) calc(var(--safe-bottom) + 10px);
+  }
+  .modal-backdrop > .modal-card {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 1.5rem;
+  }
+  .now-playing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .player-tools {
+    gap: 4px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .player-tools > button { padding-inline: .75rem; min-height: 44px; }
+  .player-tools > div { padding: 0; gap: 0; }
+  .player-tools > div button {
+    display: grid;
+    place-items: center;
+    width: clamp(36px, 11vw, 44px);
+    height: 44px;
+    padding: 0;
+  }
+  .player-stage { margin-block: 0; min-height: 0; container-type: size; }
+  .player-stage [aria-label="Carátula"] > * {
+    width: min(82vw, 100cqw, 100cqh, 380px) !important;
+    height: min(82vw, 100cqw, 100cqh, 380px) !important;
+  }
+  .exit-immersive {
+    right: calc(var(--safe-right) + 12px);
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (max-width: 1023px) and (max-height: 600px) and (orientation: landscape) {
+  .now-playing {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .player-tools { grid-column: 1 / -1; }
+  .player-details { overflow-y: auto; align-self: center; max-height: 100%; }
+  .app-shell footer { padding-block: 0; }
+  .app-shell nav[aria-label] { padding-top: 0; }
+}
+@media (max-width: 599px) {
+  .hero-info h1 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  footer button:has(> svg:only-child) { min-width: 40px; min-height: 44px; }
+}

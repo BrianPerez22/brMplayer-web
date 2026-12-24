@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { coverUrl } from '../lib/api';
+import { trackCoverUrl } from '../lib/api';
 import type { Track } from '../types';
 import { Pearl } from './Orb';
 
@@ -16,22 +16,22 @@ export function CoverArt({
   active?: boolean;
   playing?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const dim =
     size === 'sm' ? 'h-11 w-11 rounded-2xl' :
     size === 'md' ? 'h-14 w-14 rounded-2xl' :
     size === 'lg' ? 'h-36 w-36 rounded-3xl sm:h-48 sm:w-48' :
     'aspect-square w-full rounded-3xl';
 
-  const showImg = track?.hasCover && !failed;
+  const src = track && trackCoverUrl(track);
   return (
     <div className={`cv-placeholder relative shrink-0 overflow-hidden ${dim} ${className}`}>
-      {showImg ? (
+      {src && src !== failed ? (
         <img
-          src={coverUrl(track.id)}
+          src={src}
           alt=""
           loading="lazy"
-          onError={() => setFailed(true)}
+          onError={() => setFailed(src)}
           className="h-full w-full object-cover transition-transform duration-500"
         />
       ) : (

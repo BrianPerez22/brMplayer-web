@@ -84,7 +84,6 @@ export function SettingsView() {
         ref={folderRef}
         type="file"
         multiple
-        accept="audio/*"
         // @ts-expect-error webkitdirectory es estándar en navegadores modernos
         webkitdirectory=""
         className="hidden"

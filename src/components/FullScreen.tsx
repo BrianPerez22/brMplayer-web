@@ -77,7 +77,9 @@ export function FullScreen() {
   const enterImmersive = () => {
     if (!vzUi.viz) vz.setMode(1);
     setImmersive(true);
-    void document.documentElement.requestFullscreen?.().catch(() => {});
+    if (!window.matchMedia('(max-width: 1023px)').matches) {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    }
   };
 
   const exitImmersive = () => {
@@ -115,11 +117,13 @@ export function FullScreen() {
         {/* Salir de animación inmersiva arriba derecha */}
         <button
           type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerMove={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             exitImmersive();
           }}
-          className={`squish fixed right-4 top-[calc(env(safe-area-inset-top,0px)+1rem)] z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-xl transition-opacity duration-300 ${
+          className={`exit-immersive squish fixed right-4 top-[calc(env(safe-area-inset-top,0px)+1rem)] z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-xl transition-opacity duration-300 ${
             hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
           aria-label="Salir de animación completa"
@@ -165,14 +169,14 @@ export function FullScreen() {
 
   return (
     <div
-      className="modal-backdrop fixed inset-0 z-40 flex flex-col justify-between p-4 sm:p-8"
+      className="now-playing modal-backdrop fixed inset-0 z-40 flex flex-col justify-between p-4 sm:p-8"
       style={{
         background:
           'radial-gradient(54rem 34rem at 50% -6%, color-mix(in srgb, var(--acc) 30%, transparent), transparent 70%), radial-gradient(40rem 28rem at 100% 100%, color-mix(in srgb, var(--sec) 22%, transparent), transparent 70%), var(--bg)',
       }}
     >
       {/* Top HUD */}
-      <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
+      <div className="player-tools mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => setFsOpen(false)}
@@ -231,7 +235,7 @@ export function FullScreen() {
       </div>
 
       {/* Stage (toca para cambiar modo; doble clic o botón expand para inmersivo total) */}
-      <div className="relative mx-auto my-4 flex w-full max-w-5xl flex-1 items-center justify-center overflow-hidden rounded-[2rem]">
+      <div className="player-stage relative mx-auto my-4 flex w-full max-w-5xl flex-1 items-center justify-center overflow-hidden rounded-[2rem]">
         <div
           className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-[2rem] ${
             vzUi.viz ? 'cursor-pointer bg-black shadow-2xl' : ''
@@ -259,7 +263,7 @@ export function FullScreen() {
       </div>
 
       {/* Metadata + Controls */}
-      <div className="mx-auto w-full max-w-lg space-y-3 text-center">
+      <div className="player-details mx-auto w-full max-w-lg space-y-3 text-center">
         <div>
           <div className="truncate text-2xl font-extrabold tracking-tight">{track?.title || 'Sin canción'}</div>
           <div className="truncate text-sm text-mut">{track?.artist || '—'}</div>

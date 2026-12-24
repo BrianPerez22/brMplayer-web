@@ -232,10 +232,10 @@ export function Orb({ compact = false, stage = false }: { compact?: boolean; sta
     p.frame = requestAnimationFrame(step);
   }
 
-  const hint = motion ? 'Toca para cambiar el color, arrastra para lanzar o mantén pulsado para recorrer los colores' : 'Cambiar el color';
+
   return (
     <button type="button" className={`orb ${stage ? 'orb-stage' : compact ? 'orb-mini' : 'orb-strip'} ${playing ? 'play' : ''}`}
-      aria-label={hint} title={hint} onPointerDown={down} onPointerMove={move}
+      aria-label="Cambiar el color" onPointerDown={down} onPointerMove={move}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
       onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => {

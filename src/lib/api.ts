@@ -62,6 +62,9 @@ async function req<T>(path: string, init: RequestInit = {}, extraHeaders: Record
 
 export const streamUrl = (trackId: string): string => `${getPlatform().apiBase}/stream/${encodeURIComponent(trackId)}`;
 export const coverUrl = (trackId: string): string => `${getPlatform().apiBase}/cover/${encodeURIComponent(trackId)}`;
+export const trackCoverUrl = (track: Track) =>
+  track.localCoverUrl ?? (track.hasCover && !track.isLocalImport ? coverUrl(track.id) : null);
+
 export const wsRoomsUrl = (): string => {
   const base = getPlatform().apiBase;
   if (base.startsWith('http://') || base.startsWith('https://')) {

@@ -41,6 +41,9 @@ const MOBILE_DOCK: Array<{ id: NavView; label: string; icon: IconName }> = [
 export default function App() {
   const bootstrap = useStore((s) => s.bootstrap);
   const view = useStore((s) => s.view);
+  useEffect(() => {
+    document.getElementById('brm-main')?.scrollTo(0, 0);
+  }, [view]);
   const setView = useStore((s) => s.setView);
   const search = useStore((s) => s.search);
   const setSearch = useStore((s) => s.setSearch);
@@ -70,7 +73,8 @@ export default function App() {
         if (pal?.primary) applySystemPalette(pal.primary, pal.secondary);
       })
       .catch(() => {});
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // El worker se genera en postbuild y no existe durante next dev.
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
         .then(() => navigator.serviceWorker.ready)
         .then(() => useStore.setState({ cacheReady: true }))
@@ -180,7 +184,7 @@ export default function App() {
   }, [importLocalFiles]);
 
   return (
-    <div className="min-h-[100dvh] pb-44 lg:flex lg:gap-4 lg:p-4 lg:pb-28">
+    <div className="app-shell lg:min-h-[100dvh] lg:flex lg:gap-4 lg:p-4 lg:pb-28">
       <CircleBackdrop />
       <input
         ref={quickFileRef}
@@ -370,10 +374,11 @@ export default function App() {
         )}
       </main>
 
+      <PlayerBar />
       {/* Bottom Dock exclusivo para pantallas verticales / móvil */}
       <nav
         aria-label="Navegación principal"
-        className="glass-strong fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-x-0 border-b-0 px-1 pb-[calc(0.45rem+env(safe-area-inset-bottom,0px))] pt-1.5 lg:hidden"
+        className="glass-strong shrink-0 grid grid-cols-5 border-x-0 border-b-0 px-1 pb-[calc(0.45rem+var(--safe-bottom))] pt-1.5 lg:hidden"
       >
         {MOBILE_DOCK.map((item) => {
           const active =
@@ -400,7 +405,7 @@ export default function App() {
       </nav>
 
       {/* Toasts */}
-      <div className="pointer-events-none fixed right-3 top-3 z-[70] flex flex-col gap-2 sm:right-4 sm:top-4">
+      <div className="pointer-events-none fixed right-3 top-[calc(0.75rem+env(safe-area-inset-top,0px))] z-[70] flex flex-col gap-2 sm:right-4 sm:top-4">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -416,7 +421,6 @@ export default function App() {
         ))}
       </div>
 
-      <PlayerBar />
       <FullScreen />
       <EqualizerModal />
       <QuickLauncher />
